@@ -6,11 +6,11 @@ export), installés sur **le serveur de l'entreprise** — pas de cloud — et r
 | Logiciel | Domaine | Statut |
 |---|---|---|
 | **EasyStock** | Gestion de stock : intrants, emballages, produits frais, lots FEFO, inventaires, achats, mobile hors ligne | ✅ disponible |
-| EasyAgri | ERP agricole : serres, cycles, pointage, pesées, lots, station, qualité, export | ⏳ phase 2 |
+| **EasyAgri** | ERP agricole : serres, cycles, traitements et DAR, pointage, pesées, lots, qualité, ventes | ✅ disponible |
 | **EasyRH** | Ressources humaines : dossiers salariés, contrats, équipes, habilitations, badges QR | ✅ disponible |
-| EasyPaie | Paie : prépaie, bulletins, CNSS, virements | ⏳ phase 3 |
-| EasyCompta | Comptabilité : journaux, écritures reçues, lettrage | ⏳ phase 3 |
-| EasyBI | Pilotage : coût par kilo, marges, alertes | ⏳ phase 4 |
+| **EasyPaie** | Paie tunisienne : bulletins, CNSS, IRPP, virements | ✅ disponible |
+| **EasyCompta** | Comptabilité : écritures reçues sans devinette, anomalies, encaissements, balance | ✅ disponible |
+| **EasyBI** | Pilotage : récolte, coût direct par kilo, ventes et marge, trésorerie, alertes | ✅ disponible |
 
 ## Comment c'est organisé
 
@@ -40,10 +40,10 @@ Puis ouvrir `http://<serveur>` depuis n'importe quel poste. Détails : [docs/DEP
 ```bash
 pnpm install
 pnpm build:packages
-pnpm --filter @easy/stock-api exec prisma generate
+for a in stock rh paie agri compta bi; do pnpm --filter @easy/$a-api exec prisma generate; done
 pnpm typecheck && pnpm test          # tests unitaires + hub (PostgreSQL requis pour le hub)
-pnpm stock:test:e2e                  # tests d'intégration EasyStock (PostgreSQL)
-pnpm dev:hub ; pnpm stock:dev:api ; pnpm stock:dev:web
+pnpm stock:test:e2e                  # tests d'intégration d'un logiciel (stock, rh, paie, agri, compta, bi)
+pnpm dev:hub ; pnpm agri:dev:api ; pnpm agri:dev:web
 ```
 
 ## Documentation
@@ -54,6 +54,10 @@ pnpm dev:hub ; pnpm stock:dev:api ; pnpm stock:dev:web
 - [Feuille de route](docs/FEUILLE_DE_ROUTE.md) — phases et prochaines tâches
 - [EasyStock](docs/easystock/README.md) — documentation détaillée du logiciel de stock
 - [EasyRH](apps/easyrh/README.md) — référentiel des personnes, badges et habilitations
+- [EasyPaie](apps/easypaie/README.md) — paie tunisienne
+- [EasyAgri](apps/easyagri/README.md) — serres, pointage, récolte, qualité, ventes
+- [EasyCompta](apps/easycompta/README.md) — comptabilité
+- [EasyBI](apps/easybi/README.md) — tableau de bord de la direction
 
 ---
 
@@ -61,5 +65,5 @@ pnpm dev:hub ; pnpm stock:dev:api ; pnpm stock:dev:web
 
 - **6 لوجيسيالات منفصلين**، كل واحد عندو قاعدة بيانات متاعو، الكل على **سرفور محلي** في الشركة (موش على الإنترنت).
 - **EasyHub** هو اللي يربطهم: كي تصير عملية في لوجيسيال (مثلاً دخول كراتين للمخزن)، توصل وحدها للّوجيسيالات الأخرين. كان يطيح الريزو، حتى شي ما يضيع.
-- **EasyStock و EasyRH جاهزين**. البقية (EasyAgri، EasyPaie، EasyCompta، EasyBI) مكتوب شنوة يعملو وشنوة يبعثو، ويتزادو واحد بواحد.
+- **الستة الكل جاهزين**: EasyStock، EasyRH، EasyPaie، EasyAgri، EasyCompta و EasyBI، ومربوطين ببعضهم عن طريق EasyHub.
 - **باش تنصّب**: `cd infra && sudo ./install.sh`، ومن بعد تحل `http://<السرفور>` من أي بي سي.

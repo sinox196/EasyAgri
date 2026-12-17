@@ -20,17 +20,32 @@ sudo ./install.sh
 
 Le script :
 1. génère `infra/.env` avec des secrets aléatoires (droits 600) et demande le nom/IP du serveur ;
-2. construit et démarre PostgreSQL, Redis, EasyHub, EasyStock (API, web, prévision), EasyRH (API, web), EasyPaie (API, web), la passerelle et les sauvegardes ;
+2. construit et démarre PostgreSQL, Redis, EasyHub, EasyStock (API, web, prévision), puis l'API et le web d'EasyRH, EasyPaie, EasyAgri, EasyCompta et EasyBI, la passerelle et les sauvegardes ;
 3. crée la société **Zina Fresh** (`zina-fresh`), ses dépôts (MAG-INT, MAG-EMB, STATION, FROID),
-   un catalogue de départ sans prix, et le compte administrateur demandé.
+   un catalogue de départ sans prix, les serres d'EasyAgri (`AGRI_GREENHOUSES` dans `infra/.env`,
+   format `S01:Serre 1:4000,S02:Serre 2:4000` = code : nom : surface en m²), le plan comptable
+   d'EasyCompta, et le compte administrateur demandé.
 
-Ensuite, depuis n'importe quel poste du réseau : `http://<serveur>` (portail) → **EasyStock** (:8101), **EasyPaie** (:8104) ou **EasyRH** (:8105).
+Ensuite, depuis n'importe quel poste du réseau : `http://<serveur>` (portail), puis :
 
-Le même compte administrateur (e-mail + mot de passe demandés une fois) est créé dans EasyStock,
-EasyRH et EasyPaie (avec le barème légal tunisien de départ, à faire valider par le comptable).
-Sur un serveur déjà installé, relancer `./install.sh` suffit pour ajouter EasyRH ou EasyPaie : les
-secrets manquants sont ajoutés à `.env` sans toucher aux existants, les bases `easyrh` / `easypaie`
-sont créées, puis les logiciels sont mis en service. Renseigner `COMPANY_CNSS` et `COMPANY_TAX_ID`
+| Logiciel | Adresse |
+|---|---|
+| EasyStock | `http://<serveur>:8101` |
+| EasyAgri | `http://<serveur>:8102` |
+| EasyCompta | `http://<serveur>:8103` |
+| EasyPaie | `http://<serveur>:8104` |
+| EasyRH | `http://<serveur>:8105` |
+| EasyBI | `http://<serveur>:8106` |
+
+Le même compte administrateur (e-mail + mot de passe demandés une fois) est créé dans les six
+logiciels (EasyPaie avec le barème légal tunisien de départ, à faire valider par le comptable).
+Sur un serveur déjà installé, relancer `./install.sh` suffit pour ajouter les logiciels manquants : les
+secrets manquants sont ajoutés à `.env` sans toucher aux existants, les bases (`easyrh`, `easypaie`,
+`easyagri`, `easycompta`, `easybi`) sont créées, puis les logiciels sont mis en service.
+
+Pour que les lots de récolte entrent dans EasyStock, chaque serre doit livrer un **dépôt** et un
+**article** connus d'EasyStock (code de dépôt et sku déclarés dans EasyAgri). Sinon l'événement reste en
+échec : créer le dépôt ou l'article, puis relancer (`POST /api/v1/suite/retry` d'EasyStock). Renseigner `COMPANY_CNSS` et `COMPANY_TAX_ID`
 dans `infra/.env` pour qu'ils figurent sur les bulletins de paie.
 L'administrateur invite les utilisateurs (Paramètres → Utilisateurs) ; l'inscription libre est fermée.
 
@@ -75,5 +90,8 @@ dans chaque bloc, puis installer le certificat racine (`docker compose exec gate
 | Événements EasyStock en attente / refusés | `GET /api/v1/suite/status` (administrateur) |
 | Événements EasyRH en attente / refusés | EasyRH → « Comptes et liaison » (administrateur RH) |
 | Salariés reçus, paies envoyées à EasyCompta | EasyPaie → « Comptes et liaison » (administrateur paie) |
+| Lots reçus de EasyAgri, échecs | EasyStock : `GET /api/v1/suite/status` (champ `inbox`) |
+| Pièces en anomalie | EasyCompta → « Anomalies » |
+| Documents rejetés, fraîcheur des données | EasyBI → « Sources » |
 | Dernière sauvegarde | `cat infra/backups/derniere-sauvegarde.txt` |
 | Journaux | `docker compose logs --since 1h stock-api hub` |

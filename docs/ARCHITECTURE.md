@@ -84,8 +84,9 @@ les identifiants métier des autres (`subject`, `lotNumber`, `referenceType/Id`)
 | Journal | append-only (trigger) : la preuve de ce qui a été échangé est conservée |
 | Supervision | `GET /v1/status` (clé d'exploitation) : retard et plus ancien message en attente par logiciel |
 
-Contrats : `packages/contracts` (enveloppe, catalogue des sujets, schémas des payloads, client). Un
-sujet `planned` a déjà son payload figé, pour que chaque logiciel futur s'y conforme.
+Contrats : `packages/contracts` (enveloppe, catalogue des sujets, schémas des payloads, client). Les
+neuf sujets du catalogue sont publiés et consommés ; un nouveau sujet est d'abord ajouté en `planned`,
+payload figé, avant que son producteur soit livré.
 Détails : [INTEGRATION.md](INTEGRATION.md).
 
 ### Pourquoi un bus maison et pas Kafka / RabbitMQ / Odoo ?

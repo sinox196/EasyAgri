@@ -25,13 +25,13 @@ Montants et quantités : **texte décimal** (`"3600.000"`, `"0.120000"`), jamais
 |---|---|---|---|---|
 | `stock.movement.posted` | EasyStock | EasyCompta, EasyAgri, EasyBI | normal | **live** |
 | `rh.employee.upserted` | EasyRH | EasyPaie, EasyAgri | restricted | **live** |
-| `agri.harvest.lot.received` | EasyAgri | EasyStock, EasyBI | normal | planned |
-| `agri.lot.status_changed` | EasyAgri | EasyStock, EasyBI | normal | planned |
-| `agri.work.validated` | EasyAgri | EasyPaie | restricted | planned (EasyPaie le reçoit déjà) |
-| `agri.invoice.issued` | EasyAgri | EasyCompta, EasyBI | normal | planned |
+| `agri.harvest.lot.received` | EasyAgri | EasyStock, EasyBI | normal | **live** |
+| `agri.lot.status_changed` | EasyAgri | EasyStock, EasyBI | normal | **live** |
+| `agri.work.validated` | EasyAgri | EasyPaie | restricted | **live** |
+| `agri.invoice.issued` | EasyAgri | EasyCompta, EasyBI | normal | **live** |
 | `paie.period.approved` | EasyPaie | EasyCompta, EasyAgri, EasyBI | normal (totaux) | **live** |
-| `compta.document.status` | EasyCompta | EasyStock, EasyAgri, EasyPaie, EasyBI | normal | planned (EasyPaie le reçoit déjà) |
-| `compta.payment.matched` | EasyCompta | EasyAgri, EasyBI | normal | planned |
+| `compta.document.status` | EasyCompta | EasyStock, EasyAgri, EasyPaie, EasyBI | normal | **live** (EasyStock l'ignore pour l'instant) |
+| `compta.payment.matched` | EasyCompta | EasyAgri, EasyBI | normal | **live** |
 
 Changer un payload = **nouvelle version** du sujet (le hub refuse une version inconnue), les deux
 versions coexistant le temps que les consommateurs suivent.
@@ -78,6 +78,22 @@ gestionnaires par sujet. Table `inbox_events` (une ligne par événement reçu, 
 
 Le curseur n'avance qu'une fois toutes les lignes du lot écrites : un redémarrage relit au pire le
 dernier lot, sans double application. Implémentation de référence : `apps/easypaie/api/src/modules/suite/`.
+
+### Ce que chaque logiciel fait des sujets reçus
+
+| Logiciel | Sujet | Effet |
+|---|---|---|
+| EasyStock | `agri.harvest.lot.received` | entrée du lot (`lotNumber` = code du lot, coût 0, DLC = récolte + 10 j si l'article en a une) dans le dépôt indiqué ; bloqué tant que le lot n'est pas `RELEASED`. Article (sku) ou dépôt inconnu → `FAILED`, à créer puis « Réessayer » (`POST /api/v1/suite/retry`) |
+| EasyStock | `agri.lot.status_changed` | blocage / déblocage de la quantité restante du lot et de ses lots dérivés, sans double blocage (table `agri_lot_links`) |
+| EasyAgri | `rh.employee.upserted`, `stock.movement.posted`, `paie.period.approved`, `compta.document.status`, `compta.payment.matched` | salariés, intrants par cycle, coût main-d'œuvre, statut et règlement des factures |
+| EasyPaie | `rh.employee.upserted`, `agri.work.validated`, `compta.document.status` | salariés, heures validées, statut de l'écriture de paie |
+| EasyCompta | `stock.movement.posted`, `paie.period.approved`, `agri.invoice.issued` | écritures ; publie `compta.document.status` et `compta.payment.matched` |
+| EasyBI | tous les sujets `normal` | indicateurs (jamais les sujets `restricted`) |
+
+Les lots de récolte entrent à **coût 0** dans EasyStock : la valeur des tomates vient de la paie et des
+intrants (EasyBI), et EasyCompta ne passe aucune écriture pour un mouvement de valeur nulle. EasyStock
+n'a pas encore d'écran pour ces liaisons : état et relance via `GET /api/v1/suite/status`,
+`POST /api/v1/suite/sync` et `POST /api/v1/suite/retry` (droit `settings.update`).
 
 ## API du hub
 
