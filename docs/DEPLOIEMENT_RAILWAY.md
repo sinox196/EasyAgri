@@ -4,7 +4,7 @@
 > (`infra/`, voir DEPLOIEMENT_LOCAL.md) : les données RH réelles (CIN, CNSS) ne doivent pas être
 > hébergées hors de l'entreprise (INPDP, loi organique 2004-63).
 
-Un projet Railway, trois services, tous construits depuis la racine du dépôt :
+Un projet Railway ; on commence par EasyRH (trois services), tous construits depuis la racine du dépôt :
 
 | Service | Source | Réglages (repris de `apps/easyrh/*/railway.json`) |
 |---|---|---|
@@ -158,8 +158,59 @@ Web : `PORT=3000`, `API_URL=http://${{agri-api.RAILWAY_PRIVATE_DOMAIN}}:4300` (4
 `hub` : les clés sont lues sur chaque API, il n'y a plus de clé recopiée à la main :
 
 ```
-HUB_KEYS=easyrh=${{rh-api.HUB_API_KEY}},easypaie=${{paie-api.HUB_API_KEY}},easyagri=${{agri-api.HUB_API_KEY}},easycompta=${{compta-api.HUB_API_KEY}},easybi=${{bi-api.HUB_API_KEY}}
+HUB_KEYS=easystock=${{stock-api.HUB_API_KEY}},easyrh=${{rh-api.HUB_API_KEY}},easypaie=${{paie-api.HUB_API_KEY}},easyagri=${{agri-api.HUB_API_KEY}},easycompta=${{compta-api.HUB_API_KEY}},easybi=${{bi-api.HUB_API_KEY}}
 ```
 
-EasyStock n'est pas sur ce projet Railway : les lots de récolte qui lui sont destinés attendent dans
-le hub, sans gêner les autres logiciels.
+## EasyStock (même projet)
+
+| Service | Dockerfile | Healthcheck | Start command |
+|---|---|---|---|
+| `stock-api` | `infra/docker/stock-api.Dockerfile` | `/api/v1/health` (300 s) | `sh -c 'npx prisma migrate deploy && (node dist/cli/setup-zina.js \|\| true) && (EASY_DEMO=1 node dist/cli/demo-stock.js \|\| true) && node dist/main.js'` |
+| `stock-web` | `infra/docker/stock-web.Dockerfile` | `/login` | — ; **Generate Domain** (port 3000) |
+
+`setup-zina` crée l'organisation Zina Fresh, ses dépôts (dont `STATION`, où entrent les lots d'EasyAgri)
+et le catalogue aux codes de la suite (`TC-VRAC`, `TC-GRAPPE`, `TC-BARQ-250`, `TC-BARQ-500`).
+Sur Railway seulement, `demo-stock` ajoute des fournisseurs, réceptions et consommations **fictives**
+sur 75 jours (alertes palettes et cartons comprises) ; il ne fait rien si la base a déjà des mouvements.
+
+Variables de `stock-api` (en plus de `NODE_ENV`, `HOST=::`, `TZ`, `COOKIE_SECURE`, `HUB_URL`,
+`HUB_API_KEY`, `ZINA_ADMIN_*` comme ci-dessus) :
+
+```
+PORT=4000
+DATABASE_URL=${{Postgres.DATABASE_URL}}?schema=easystock
+JWT_SECRET=<openssl rand -hex 32>
+WEB_URL=https://${{stock-web.RAILWAY_PUBLIC_DOMAIN}}
+CORS_ORIGINS=https://${{stock-web.RAILWAY_PUBLIC_DOMAIN}}
+PUBLIC_SIGNUP=false
+ENABLE_SWAGGER=false
+```
+
+`stock-web` : `PORT=3000`, `API_URL=http://${{stock-api.RAILWAY_PRIVATE_DOMAIN}}:4000`.
+
+## Portail Easy Suite : choisir son logiciel et s'y connecter
+
+Service `portal` : Dockerfile `infra/docker/portal.Dockerfile` (Caddy, fichiers de `platform/portal`),
+healthcheck `/`, **Generate Domain** (port 8080). Variables :
+
+```
+PORT=8080
+HUB_INTERNAL=${{hub.RAILWAY_PRIVATE_DOMAIN}}:4100       # pastille « hub en ligne »
+PORTAL_LABEL=Easy Suite · essai en ligne, données fictives
+EASYSTOCK_URL=https://${{stock-web.RAILWAY_PUBLIC_DOMAIN}}
+EASYAGRI_URL=https://${{agri-web.RAILWAY_PUBLIC_DOMAIN}}
+EASYCOMPTA_URL=https://${{compta-web.RAILWAY_PUBLIC_DOMAIN}}
+EASYPAIE_URL=https://${{paie-web.RAILWAY_PUBLIC_DOMAIN}}
+EASYRH_URL=https://${{rh-web.RAILWAY_PUBLIC_DOMAIN}}
+EASYBI_URL=https://${{bi-web.RAILWAY_PUBLIC_DOMAIN}}
+```
+
+Sur **chacun des six services web**, ajouter `PORTAL_URL=https://${{portal.RAILWAY_PUBLIC_DOMAIN}}` puis
+redéployer : le logiciel n'accepte une connexion venue du portail que si l'origine est celle-là
+(sinon 403), et son bouton « Easy Suite » y ramène.
+
+Parcours : le portail affiche les six logiciels ; un clic ouvre le formulaire (e-mail, mot de passe) ;
+le formulaire est posté à `<logiciel>/portail/connexion`, qui ouvre la session sur le domaine du
+logiciel et affiche son tableau de bord. En cas d'échec, retour au portail avec le motif
+(identifiants, compte bloqué, trop d'essais, logiciel indisponible). Chaque logiciel garde sa propre
+session : un compte désactivé dans un logiciel ne passe pas par le portail.

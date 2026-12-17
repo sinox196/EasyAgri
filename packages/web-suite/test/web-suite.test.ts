@@ -50,6 +50,13 @@ describe('connexion depuis le portail', () => {
     expect(new Headers(init.headers).get('x-forwarded-for')).toBe('10.0.0.5');
   });
 
+  it('ouvre la page d’accueil demandée par le logiciel, jamais une adresse externe', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 200 })));
+    const req = () => form({ email: 'a@b.tn', password: 'x' }, { host: 'zina.local:8101', origin: 'http://zina.local' });
+    expect((await portalLogin(req(), { app: 'easystock', apiUrl: 'http://x', home: '/dashboard', env: {} })).headers.get('location')).toBe('/dashboard');
+    expect((await portalLogin(req(), { app: 'easystock', apiUrl: 'http://x', home: '//evil.example', env: {} })).headers.get('location')).toBe('/');
+  });
+
   it('renvoie au portail avec le motif de l’échec', async () => {
     const cases: [number, string][] = [[401, 'identifiants'], [403, 'bloque'], [429, 'trop'], [502, 'indisponible']];
     for (const [status, code] of cases) {

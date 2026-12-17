@@ -17,6 +17,8 @@ export type PortalLoginOptions = {
   app: string;
   /** Adresse de l'API du logiciel (variable API_URL de la partie web). */
   apiUrl: string;
+  /** Page ouverte après la connexion (par défaut `/`). Chemin local uniquement. */
+  home?: string;
   /** Variables d'environnement (par défaut process.env). */
   env?: Env;
 };
@@ -124,7 +126,8 @@ export async function portalLogin(req: Request, opts: PortalLoginOptions): Promi
     return back('indisponible');
   }
   if (!upstream.ok) return back(errorFor(upstream.status));
-  return redirect('/', upstream.headers.getSetCookie());
+  const home = opts.home && opts.home.startsWith('/') && !opts.home.startsWith('//') ? opts.home : '/';
+  return redirect(home, upstream.headers.getSetCookie());
 }
 
 /** GET /portail : retour au portail (bouton « Easy Suite » des logiciels). */

@@ -4,5 +4,5 @@ import { portalLogin } from '@easy/web-suite';
 export const dynamic = 'force-dynamic';
 
 export function POST(req: Request) {
-  return portalLogin(req, { app: 'easystock', apiUrl: process.env.API_URL || 'http://localhost:4000' });
+  return portalLogin(req, { app: 'easystock', apiUrl: process.env.API_URL || 'http://localhost:4000', home: '/dashboard' });
 }
