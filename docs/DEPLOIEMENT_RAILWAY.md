@@ -1,4 +1,4 @@
-# EasyRH et EasyPaie sur Railway (essai en ligne)
+# Easy Suite sur Railway (essai en ligne)
 
 > Pour tester avec des **données fictives** uniquement. La cible de Zina Fresh reste le serveur local
 > (`infra/`, voir DEPLOIEMENT_LOCAL.md) : les données RH réelles (CIN, CNSS) ne doivent pas être
@@ -114,3 +114,52 @@ Après le redémarrage de `rh-api` :
 - les dossiers déjà saisis dans EasyRH partent vers le hub (ils attendaient dans `outbox_events`) ;
 - EasyPaie les reçoit en quelques secondes ;
 - l'état est visible dans EasyPaie → « Comptes et liaison ».
+
+## EasyAgri, EasyCompta et EasyBI (même projet)
+
+Six services de plus, construits depuis la racine du dépôt (Root Directory vide), réglages repris de
+`apps/easy{agri,compta,bi}/{api,web}/railway.json` :
+
+| Service | Dockerfile | Healthcheck | Start command |
+|---|---|---|---|
+| `agri-api` | `infra/docker/agri-api.Dockerfile` | `/api/v1/health` (120 s) | `sh -c 'npx prisma migrate deploy && (node dist/cli/setup-agri.js \|\| true) && node dist/main.js'` |
+| `compta-api` | `infra/docker/compta-api.Dockerfile` | `/api/v1/health` (120 s) | `sh -c 'npx prisma migrate deploy && (node dist/cli/setup-compta.js \|\| true) && node dist/main.js'` |
+| `bi-api` | `infra/docker/bi-api.Dockerfile` | `/api/v1/health` (300 s) | `sh -c 'npx prisma migrate deploy && (node dist/cli/setup-bi.js \|\| true) && (EASY_DEMO=1 node dist/cli/demo-bi.js \|\| true) && node dist/main.js'` |
+| `agri-web`, `compta-web`, `bi-web` | `infra/docker/<app>-web.Dockerfile` | `/connexion` | — ; **Generate Domain** (port 3000) |
+
+Sur Railway seulement, `bi-api` charge au premier démarrage **13 mois de données fictives** (récolte,
+paies, factures, encaissements) pour que les tableaux soient lisibles ; les événements réels d'EasyAgri,
+EasyPaie et EasyCompta s'y ajoutent ensuite. Jamais sur le serveur de Zina Fresh. Les données fictives
+d'EasyCompta (`demo-compta`) ne sont **pas** chargées ici : elles publieraient des centaines de statuts
+de pièces vers EasyAgri et EasyBI par le hub partagé.
+
+Variables des API (une base par logiciel = un schéma du Postgres d'EasyRH) :
+
+```
+NODE_ENV=production
+PORT=4300                      # 4500 compta, 4600 bi
+HOST=::
+TZ=Africa/Tunis
+DATABASE_URL=${{Postgres.DATABASE_URL}}?schema=easyagri     # easycompta, easybi
+JWT_ACCESS_SECRET=<openssl rand -hex 32>
+COOKIE_SECURE=true
+CORS_ORIGINS=https://${{agri-web.RAILWAY_PUBLIC_DOMAIN}}
+COMPANY_ID=zina-fresh
+COMPANY_NAME=${{paie-api.COMPANY_NAME}}
+ZINA_ADMIN_EMAIL=${{paie-api.ZINA_ADMIN_EMAIL}}           # même compte administrateur que la paie
+ZINA_ADMIN_PASSWORD=${{paie-api.ZINA_ADMIN_PASSWORD}}
+HUB_URL=http://${{hub.RAILWAY_PRIVATE_DOMAIN}}:4100
+HUB_API_KEY=<openssl rand -hex 24>
+AGRI_GREENHOUSES=S01:Serre 1:4000,S02:Serre 2:4000,...    # agri-api seulement
+```
+
+Web : `PORT=3000`, `API_URL=http://${{agri-api.RAILWAY_PRIVATE_DOMAIN}}:4300` (4500, 4600).
+
+`hub` : les clés sont lues sur chaque API, il n'y a plus de clé recopiée à la main :
+
+```
+HUB_KEYS=easyrh=${{rh-api.HUB_API_KEY}},easypaie=${{paie-api.HUB_API_KEY}},easyagri=${{agri-api.HUB_API_KEY}},easycompta=${{compta-api.HUB_API_KEY}},easybi=${{bi-api.HUB_API_KEY}}
+```
+
+EasyStock n'est pas sur ce projet Railway : les lots de récolte qui lui sont destinés attendent dans
+le hub, sans gêner les autres logiciels.
