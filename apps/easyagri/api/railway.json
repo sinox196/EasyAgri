@@ -1,0 +1,15 @@
+{
+  "$schema": "https://railway.com/railway.schema.json",
+  "build": {
+    "builder": "DOCKERFILE",
+    "dockerfilePath": "infra/docker/agri-api.Dockerfile",
+    "watchPatterns": ["apps/easyagri/api/**", "apps/easyagri/shared/**", "packages/contracts/**", "packages/suite-node/**", "infra/docker/agri-api.Dockerfile"]
+  },
+  "deploy": {
+    "startCommand": "sh -c 'npx prisma migrate deploy && (node dist/cli/setup-agri.js || true) && node dist/main.js'",
+    "healthcheckPath": "/api/v1/health",
+    "healthcheckTimeout": 120,
+    "restartPolicyType": "ON_FAILURE",
+    "restartPolicyMaxRetries": 5
+  }
+}

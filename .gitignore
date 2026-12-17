@@ -31,3 +31,6 @@ infra/backups/
 # Client Prisma EasyRH (généré par prisma generate)
 apps/easyrh/api/generated/
 apps/easypaie/api/generated/
+apps/easyagri/api/generated/
+apps/easycompta/api/generated/
+apps/easybi/api/generated/

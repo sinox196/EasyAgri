@@ -1,0 +1,486 @@
+// EasyAgri — exploitation, terrain, récolte, qualité et ventes de Zina Fresh (base `easyagri`, propre à ce logiciel).
+// Client Prisma généré hors de node_modules/@prisma/client pour ne pas écraser celui des autres logiciels.
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  AGRI_ADMIN
+  CHEF_CULTURE
+  AGRONOME
+  QUALITE
+  COMMERCIAL
+  DIRECTION
+}
+
+enum WorkerSource {
+  EASYRH
+  MANUEL
+}
+
+enum CycleStatus {
+  ACTIVE
+  CLOSED
+}
+
+enum SheetStatus {
+  DRAFT
+  VALIDATED
+}
+
+enum LotStatus {
+  PROVISIONAL
+  RELEASED
+  BLOCKED
+  RECALLED
+}
+
+enum Market {
+  LOCAL
+  EXPORT
+}
+
+enum InvoiceStatus {
+  DRAFT
+  ISSUED
+}
+
+enum OutboxStatus {
+  PENDING
+  PUBLISHED
+  FAILED
+}
+
+/// Comptes EasyAgri (créés par l'administrateur, mot de passe provisoire à changer).
+model User {
+  id                 String    @id @default(uuid()) @db.Uuid
+  email              String    @unique
+  fullName           String
+  passwordHash       String
+  role               UserRole
+  isActive           Boolean   @default(true)
+  mustChangePassword Boolean   @default(true)
+  failedLogins       Int       @default(0)
+  lockedUntil        DateTime? @db.Timestamptz(3)
+  lastLoginAt        DateTime? @db.Timestamptz(3)
+  createdAt          DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime  @updatedAt @db.Timestamptz(3)
+
+  sessions Session[]
+
+  @@map("users")
+}
+
+/// Session = famille de refresh tokens. Rejouer un token déjà utilisé révoque toute la famille.
+model Session {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @db.Uuid
+  refreshHash String    @unique
+  expiresAt   DateTime  @db.Timestamptz(3)
+  revokedAt   DateTime? @db.Timestamptz(3)
+  ip          String?
+  userAgent   String?
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  rotatedAt   DateTime? @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+/// Refresh tokens déjà échangés : leur réutilisation signale un vol.
+model UsedRefreshToken {
+  hash      String   @id
+  sessionId String   @db.Uuid
+  usedAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([sessionId])
+  @@map("used_refresh_tokens")
+}
+
+/// Journal d'audit (ajout seul) : auteur, horodatage, action, champs modifiés.
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String?  @db.Uuid
+  action     String
+  entityType String
+  entityId   String?
+  data       Json?
+  ip         String?
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+/// Outbox transactionnelle relayée vers EasyHub (même structure dans chaque logiciel, voir @easy/suite-node).
+model OutboxEvent {
+  id            String       @id @default(uuid()) @db.Uuid
+  topic         String
+  version       Int
+  subject       String
+  payload       Json
+  actorId       String?      @db.Uuid
+  occurredAt    DateTime     @db.Timestamptz(3)
+  createdAt     DateTime     @default(now()) @db.Timestamptz(3)
+  status        OutboxStatus @default(PENDING)
+  attempts      Int          @default(0)
+  nextAttemptAt DateTime     @default(now()) @db.Timestamptz(3)
+  lastError     String?
+  publishedAt   DateTime?    @db.Timestamptz(3)
+  hubSeq        BigInt?
+
+  @@index([status, nextAttemptAt, createdAt])
+  @@map("outbox_events")
+}
+
+/// Salariés connus d'EasyAgri : copie de `rh.employee.upserted` (EasyRH fait foi) ou saisie si EasyRH
+/// n'est pas relié. Ni CIN ni coordonnées. Le badge (QR) sert au pointage sur le terrain.
+model Worker {
+  id             String       @id @db.Uuid
+  matricule      String       @unique
+  displayName    String
+  status         String
+  contractType   String
+  siteCodes      String[]
+  teamCode       String?
+  hiredOn        DateTime     @db.Date
+  leftOn         DateTime?    @db.Date
+  badgeToken     String?      @unique
+  /// [{ code, validUntil }] : habilitations reçues d'EasyRH (ex. APPLICATION_PHYTO).
+  qualifications Json         @default("[]")
+  source         WorkerSource
+  rhSyncedAt     DateTime?    @db.Timestamptz(3)
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @db.Timestamptz(3)
+
+  segments   WorkSegment[]
+  treatments Treatment[]
+
+  @@index([status])
+  @@index([teamCode])
+  @@map("workers")
+}
+
+/// Serre (ou parcelle). `siteCode` : site commun à toute la suite (FERME, STATION…).
+model Greenhouse {
+  id        String   @id @default(uuid()) @db.Uuid
+  code      String   @unique
+  name      String
+  siteCode  String   @default("FERME")
+  areaM2    Int
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  cycles     Cycle[]
+  treatments Treatment[]
+  segments   WorkSegment[]
+  lots       HarvestLot[]
+
+  @@map("greenhouses")
+}
+
+/// Cycle de culture : une serre, une variété, une campagne. Un seul cycle actif par serre.
+model Cycle {
+  id           String      @id @default(uuid()) @db.Uuid
+  code         String      @unique
+  greenhouseId String      @db.Uuid
+  variety      String
+  sku          String
+  campaign     String
+  plantedOn    DateTime    @db.Date
+  plannedEndOn DateTime?   @db.Date
+  closedOn     DateTime?   @db.Date
+  status       CycleStatus @default(ACTIVE)
+  targetKg     Decimal?    @db.Decimal(14, 3)
+  createdAt    DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime    @updatedAt @db.Timestamptz(3)
+
+  greenhouse Greenhouse    @relation(fields: [greenhouseId], references: [id])
+  treatments Treatment[]
+  segments   WorkSegment[]
+  lots       HarvestLot[]
+  inputs     CycleInput[]
+
+  @@index([greenhouseId, status])
+  @@map("cycles")
+}
+
+/// Registre phytosanitaire. `harvestAllowedFrom` = date d'application + DAR : récolte interdite avant.
+model Treatment {
+  id                 String    @id @default(uuid()) @db.Uuid
+  greenhouseId       String    @db.Uuid
+  cycleId            String?   @db.Uuid
+  appliedOn          DateTime  @db.Date
+  product            String
+  activeSubstance    String?
+  dose               String
+  target             String?
+  darDays            Int
+  reentryHours       Int       @default(0)
+  harvestAllowedFrom DateTime  @db.Date
+  applicatorId       String?   @db.Uuid
+  notes              String?
+  createdById        String    @db.Uuid
+  createdAt          DateTime  @default(now()) @db.Timestamptz(3)
+  cancelledAt        DateTime? @db.Timestamptz(3)
+  cancelReason       String?
+
+  greenhouse Greenhouse @relation(fields: [greenhouseId], references: [id])
+  cycle      Cycle?     @relation(fields: [cycleId], references: [id])
+  applicator Worker?    @relation(fields: [applicatorId], references: [id])
+
+  @@index([greenhouseId, harvestAllowedFrom])
+  @@map("treatments")
+}
+
+/// Fiche de pointage d'une équipe pour une journée. Validée par le chef de culture, elle part vers EasyPaie.
+model WorkSheet {
+  id            String      @id @default(uuid()) @db.Uuid
+  workDate      DateTime    @db.Date
+  label         String
+  teamCode      String?
+  status        SheetStatus @default(DRAFT)
+  version       Int         @default(1)
+  createdById   String      @db.Uuid
+  validatedById String?     @db.Uuid
+  validatedAt   DateTime?   @db.Timestamptz(3)
+  createdAt     DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime    @updatedAt @db.Timestamptz(3)
+
+  segments WorkSegment[]
+
+  @@index([workDate])
+  @@map("work_sheets")
+}
+
+/// Segment de travail : une personne × une serre × une activité, en heures (pauses exclues).
+model WorkSegment {
+  id              String  @id @default(uuid()) @db.Uuid
+  sheetId         String  @db.Uuid
+  workerId        String  @db.Uuid
+  greenhouseId    String? @db.Uuid
+  cycleId         String? @db.Uuid
+  activity        String
+  hours           Decimal @db.Decimal(5, 2)
+  /// Kilos nets attribués (récolte) : part des lots de la serre et du jour, au prorata des heures.
+  netKgAttributed Decimal @default(0) @db.Decimal(12, 3)
+  note            String?
+  position        Int     @default(0)
+
+  sheet      WorkSheet   @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+  worker     Worker      @relation(fields: [workerId], references: [id])
+  greenhouse Greenhouse? @relation(fields: [greenhouseId], references: [id])
+  cycle      Cycle?      @relation(fields: [cycleId], references: [id])
+
+  @@index([sheetId])
+  @@index([workerId])
+  @@index([greenhouseId])
+  @@map("work_segments")
+}
+
+/// Lot brut pesé à la réception station. Provisoire tant que la qualité ne l'a pas libéré.
+model HarvestLot {
+  id            String    @id @default(uuid()) @db.Uuid
+  code          String    @unique
+  cycleId       String    @db.Uuid
+  greenhouseId  String    @db.Uuid
+  harvestedOn   DateTime  @db.Date
+  crates        Int
+  grossKg       Decimal   @db.Decimal(12, 3)
+  tareKg        Decimal   @db.Decimal(12, 3)
+  netKg         Decimal   @db.Decimal(12, 3)
+  scaleRef      String?
+  warehouseCode String    @default("STATION")
+  status        LotStatus @default(PROVISIONAL)
+  statusReason  String?
+  createdById   String    @db.Uuid
+  createdAt     DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime  @updatedAt @db.Timestamptz(3)
+
+  cycle      Cycle      @relation(fields: [cycleId], references: [id])
+  greenhouse Greenhouse @relation(fields: [greenhouseId], references: [id])
+  history    LotEvent[]
+
+  @@index([harvestedOn])
+  @@index([greenhouseId, harvestedOn])
+  @@index([status])
+  @@map("harvest_lots")
+}
+
+/// Historique qualité d'un lot (libération, blocage, rappel).
+model LotEvent {
+  id        String    @id @default(uuid()) @db.Uuid
+  lotId     String    @db.Uuid
+  status    LotStatus
+  reason    String
+  userId    String?   @db.Uuid
+  createdAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  lot HarvestLot @relation(fields: [lotId], references: [id], onDelete: Cascade)
+
+  @@index([lotId])
+  @@map("lot_events")
+}
+
+model Customer {
+  id               String   @id @default(uuid()) @db.Uuid
+  code             String   @unique
+  name             String
+  country          String
+  market           Market
+  currency         String
+  paymentTermsDays Int      @default(30)
+  active           Boolean  @default(true)
+  createdAt        DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime @updatedAt @db.Timestamptz(3)
+
+  invoices Invoice[]
+
+  @@map("customers")
+}
+
+/// Facture de vente. Numéro attribué à l'émission (F-AAAA-NNNN), jamais modifiée ensuite.
+model Invoice {
+  id            String        @id @default(uuid()) @db.Uuid
+  number        String?       @unique
+  status        InvoiceStatus @default(DRAFT)
+  customerId    String        @db.Uuid
+  market        Market
+  issuedOn      DateTime      @db.Date
+  dueOn         DateTime      @db.Date
+  currency      String
+  exchangeRate  Decimal       @db.Decimal(12, 6)
+  rateDate      DateTime      @db.Date
+  vatRate       Decimal       @default(0) @db.Decimal(5, 2)
+  deliveryNotes String[]
+  totalExclTax  Decimal       @default(0) @db.Decimal(14, 3)
+  vatAmount     Decimal       @default(0) @db.Decimal(14, 3)
+  totalInclTax  Decimal       @default(0) @db.Decimal(14, 3)
+  /// Retour d'EasyCompta (compta.document.status) et encaissements (compta.payment.matched).
+  comptaStatus  String?
+  comptaNumber  String?
+  comptaReason  String?
+  paidAmount    Decimal       @default(0) @db.Decimal(14, 3)
+  fullyPaid     Boolean       @default(false)
+  createdById   String        @db.Uuid
+  issuedById    String?       @db.Uuid
+  issuedAt      DateTime?     @db.Timestamptz(3)
+  createdAt     DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime      @updatedAt @db.Timestamptz(3)
+
+  customer Customer      @relation(fields: [customerId], references: [id])
+  lines    InvoiceLine[]
+
+  @@index([status, issuedOn])
+  @@map("invoices")
+}
+
+model InvoiceLine {
+  id          String  @id @default(uuid()) @db.Uuid
+  invoiceId   String  @db.Uuid
+  position    Int
+  sku         String
+  description String
+  quantityKg  Decimal @db.Decimal(12, 3)
+  unitPrice   Decimal @db.Decimal(12, 3)
+  amount      Decimal @db.Decimal(14, 3)
+
+  invoice Invoice @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+
+  @@index([invoiceId])
+  @@map("invoice_lines")
+}
+
+/// Compteurs de numérotation (ex. « F-2026 » → dernier numéro de facture de l'année).
+model Counter {
+  key   String @id
+  value Int
+
+  @@map("counters")
+}
+
+/// Coût main-d'œuvre reçu d'EasyPaie (`paie.period.approved`) : totaux par centre de coût et par cycle.
+model LaborCost {
+  id           String   @id @default(uuid()) @db.Uuid
+  month        String
+  costCenter   String
+  cycleId      String?  @db.Uuid
+  employerCost Decimal  @db.Decimal(14, 3)
+  hours        Decimal  @db.Decimal(10, 2)
+  receivedAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([month])
+  @@index([cycleId])
+  @@map("labor_costs")
+}
+
+/// Période de paie reçue (totaux), pour afficher « coût main-d'œuvre connu jusqu'à … ».
+model PayrollPeriod {
+  month        String   @id
+  headcount    Int
+  gross        Decimal  @db.Decimal(14, 3)
+  employerCost Decimal  @db.Decimal(14, 3)
+  receivedAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  @@map("payroll_periods")
+}
+
+/// Sortie d'intrant ou d'emballage rattachée à un cycle (`stock.movement.posted`, référence CYCLE).
+model CycleInput {
+  movementId  String   @id @db.Uuid
+  cycleId     String   @db.Uuid
+  sku         String
+  productName String
+  unit        String
+  quantity    Decimal  @db.Decimal(14, 3)
+  totalCost   Decimal  @db.Decimal(14, 3)
+  postedAt    DateTime @db.Timestamptz(3)
+
+  cycle Cycle @relation(fields: [cycleId], references: [id])
+
+  @@index([cycleId])
+  @@map("cycle_inputs")
+}
+
+/// Événements reçus d'EasyHub (idempotence, voir @easy/suite-node InboxConsumer).
+model InboxEvent {
+  eventId    String    @id @db.Uuid
+  seq        BigInt
+  topic      String
+  version    Int
+  source     String
+  subject    String
+  payload    Json
+  status     String
+  error      String?
+  receivedAt DateTime  @default(now()) @db.Timestamptz(3)
+  appliedAt  DateTime? @db.Timestamptz(3)
+
+  @@index([status])
+  @@index([seq])
+  @@map("inbox_events")
+}
+
+/// Dernière journée envoyée à EasyPaie par salarié et par date (empreinte des segments) :
+/// évite les envois en double et permet de retirer une journée dont la fiche est rouverte.
+model PublishedWorkDay {
+  workerId    String   @db.Uuid
+  workDate    DateTime @db.Date
+  fingerprint String
+  segments    Int
+  publishedAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([workerId, workDate])
+  @@map("published_work_days")
+}

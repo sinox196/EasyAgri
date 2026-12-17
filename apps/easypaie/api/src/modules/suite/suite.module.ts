@@ -8,12 +8,17 @@ import { env } from '../../config/env';
 import { Prisma, PrismaService, Tx } from '../../prisma';
 import { applyRhEmployee } from '../employees/employees.module';
 
-/** Journée validée par EasyAgri : remplace la précédente pour la même date (le dernier envoi fait foi). */
+/** Journée validée par EasyAgri : remplace la précédente pour la même date (le dernier envoi fait foi ; vide = retirée). */
 async function applyWorkDay(tx: Tx, ev: DeliveredEvent) {
   const p = ev.payload as PayloadOf<typeof agriWorkValidated>;
   const employee = await tx.employee.findUnique({ where: { id: p.employeeId }, select: { id: true } });
   // Salarié pas encore reçu d'EasyRH : l'événement passe en échec, rejouable après synchronisation.
   if (!employee) throw new Error(`salarié ${p.matricule} inconnu de la paie (attendre rh.employee.upserted)`);
+  // Journée vidée par EasyAgri (fiche rouverte) : elle ne compte plus dans la prépaie.
+  if (p.segments.length === 0) {
+    await tx.workDay.deleteMany({ where: { employeeId: p.employeeId, workDate: toDate(p.workDate) } });
+    return;
+  }
   const hours = p.segments.reduce((a, s) => a + Math.round(Number(s.hours) * 100), 0) / 100;
   const data = {
     hours: hours.toFixed(2),

@@ -124,6 +124,14 @@ describe('Easy Suite : EasyRH + EasyAgri → EasyPaie → EasyCompta / EasyBI', 
     for (const x of again.events) await (hubService.inbox as unknown as { applyOne: (e: unknown) => Promise<string> }).applyOne(x);
     expect(await t.prisma.workDay.count({ where: { employeeId } })).toBe(3);
 
+    // Fiche rouverte dans EasyAgri : la journée arrive vide et sort de la prépaie.
+    await hub.client('easyagri').publish([envelope('easyagri', 'agri.work.validated', 'work:3b', { ...work('2026-12-03'), segments: [] })]);
+    await hubService.syncNow();
+    expect(await t.prisma.workDay.count({ where: { employeeId } })).toBe(2);
+    await hub.client('easyagri').publish([envelope('easyagri', 'agri.work.validated', 'work:3c', work('2026-12-03'))]);
+    await hubService.syncNow();
+    expect(await t.prisma.workDay.count({ where: { employeeId } })).toBe(3);
+
     await hub.client('easyrh').publish([
       envelope('easyrh', 'rh.employee.upserted', `employee:${employeeId}`, rhPayload({ displayName: 'Ancien nom' }), '2020-01-01T00:00:00.000Z'),
     ]);
