@@ -1,0 +1,23 @@
+{
+  "name": "@easy/suite-node",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Côté serveur de chaque logiciel : table outbox et relais vers EasyHub (indépendant du schéma Prisma).",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run --passWithNoTests"
+  },
+  "dependencies": {
+    "@easy/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "22.18.8",
+    "typescript": "5.9.3",
+    "vitest": "3.2.7"
+  }
+}

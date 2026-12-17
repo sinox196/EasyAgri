@@ -21,6 +21,7 @@
     "@easy/contracts": "workspace:*",
     "@easy/i18n": "workspace:*",
     "@easy/shared": "workspace:*",
+    "@easy/suite-node": "workspace:*",
     "@nestjs/common": "11.1.6",
     "@nestjs/core": "11.1.6",
     "@nestjs/jwt": "11.0.2",
