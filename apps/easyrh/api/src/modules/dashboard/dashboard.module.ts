@@ -1,5 +1,5 @@
 import { Controller, Get, Injectable, Module } from '@nestjs/common';
-import { ALERT_DAYS } from '@easy/rh-shared';
+import { ALERT_DAYS, CONTRACT_LABELS } from '@easy/rh-shared';
 import { z } from 'zod';
 import { AuthUser, can, CurrentUser, RequirePermission } from '../../common/context';
 import { addDays, toDate, toDay, todayTunis } from '../../common/dates';
@@ -72,7 +72,7 @@ export class AlertsService {
           alerts.push({ kind: 'NO_CONTRACT', days: end ? diffDays(end, today) : 0, dueOn: end ?? today, level: 'danger', employee: who(e), label: 'Aucun contrat en cours' });
         } else if (end && !following && end <= toDay(horizon)!) {
           const days = diffDays(end, today);
-          alerts.push({ kind: 'CONTRACT_ENDING', days, dueOn: end, level: levelFor(days), employee: who(e), label: `${c.type} — ${c.position}` });
+          alerts.push({ kind: 'CONTRACT_ENDING', days, dueOn: end, level: levelFor(days), employee: who(e), label: `${CONTRACT_LABELS[c.type]} — ${c.position}` });
         }
       }
     }

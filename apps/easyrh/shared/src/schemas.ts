@@ -2,8 +2,8 @@ import { z } from 'zod';
 import { CONTRACT_TYPES, EMPLOYEE_STATUSES, PAY_REGIMES } from './enums';
 import { ROLES } from './roles';
 
-const day = z.iso.date();
-const text = (max: number) => z.string().trim().min(1).max(max);
+const day = z.iso.date({ message: 'date invalide' });
+const text = (max: number) => z.string().trim().min(1, 'obligatoire').max(max, `${max} caractères maximum`);
 const optionalText = (max: number) =>
   z
     .string()
@@ -25,7 +25,7 @@ export type LoginInput = z.infer<typeof loginSchema>;
 /** 10 caractères minimum, avec au moins une lettre et un chiffre. */
 export const passwordSchema = z
   .string()
-  .min(10)
+  .min(10, '10 caractères minimum')
   .max(200)
   .regex(/[A-Za-z]/, 'au moins une lettre')
   .regex(/\d/, 'au moins un chiffre');
