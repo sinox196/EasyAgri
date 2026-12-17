@@ -1162,3 +1162,40 @@ model OutboxEvent {
   @@index([organizationId, createdAt])
   @@map("outbox_events")
 }
+
+/// Events received from EasyHub (shared InboxConsumer, @easy/suite-node): one row per event,
+/// written in the same transaction as its effect, so an event is never applied twice.
+model InboxEvent {
+  eventId    String    @id @db.Uuid
+  seq        BigInt
+  topic      String
+  version    Int
+  source     String
+  subject    String
+  payload    Json
+  status     String
+  error      String?
+  receivedAt DateTime  @default(now()) @db.Timestamptz(3)
+  appliedAt  DateTime? @db.Timestamptz(3)
+
+  @@index([status])
+  @@index([seq])
+  @@map("inbox_events")
+}
+
+/// Raw harvest lot received from EasyAgri: where it entered stock and how much of it EasyStock
+/// blocked for quality, so a later release, block or recall moves exactly that quantity.
+model AgriLotLink {
+  organizationId String   @db.Uuid
+  lotCode        String
+  productId      String   @db.Uuid
+  warehouseId    String   @db.Uuid
+  quantity       Decimal  @db.Decimal(18, 3)
+  blocked        Decimal  @default(0) @db.Decimal(18, 3)
+  status         String
+  harvestedOn    DateTime @db.Date
+  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
+
+  @@id([organizationId, lotCode])
+  @@map("agri_lot_links")
+}

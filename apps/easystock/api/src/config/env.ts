@@ -37,6 +37,8 @@ const envSchema = z.object({
   /** EasyStock's own key, as declared in the hub's HUB_KEYS. */
   HUB_API_KEY: z.string().min(24).optional(),
   HUB_RELAY_INTERVAL_MS: z.coerce.number().int().min(500).default(5000),
+  /** How often EasyStock asks EasyHub for harvest lots and quality decisions from EasyAgri. */
+  HUB_PULL_INTERVAL_MS: z.coerce.number().int().min(500).default(5000),
 });
 
 export type Env = z.infer<typeof envSchema>;

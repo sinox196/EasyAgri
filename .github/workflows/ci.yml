@@ -37,13 +37,18 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Test databases (one per application; the tests only ever empty a *_test database)
+        env:
+          PGPASSWORD: easy
+        run: |
+          for db in easyrh_test easypaie_test easyagri_test easycompta_test easybi_test; do
+            psql -h localhost -U easy -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE $db"
+          done
       - name: Build shared packages and EasyHub
         run: pnpm build:packages
-      - name: Prisma clients (EasyStock, EasyRH, EasyPaie)
+      - name: Prisma clients (one per application)
         run: |
-          pnpm --filter @easy/stock-api exec prisma generate
-          pnpm --filter @easy/rh-api exec prisma generate
-          pnpm --filter @easy/paie-api exec prisma generate
+          for app in stock rh paie agri compta bi; do pnpm --filter @easy/$app-api exec prisma generate; done
       - name: Typecheck (all workspaces)
         run: pnpm -r typecheck
       - name: Unit tests (packages, contracts, EasyHub on PostgreSQL, mobile sync engine)
@@ -58,6 +63,18 @@ jobs:
         run: pnpm paie:test:e2e
         env:
           DATABASE_URL_TEST: postgresql://easy:easy@localhost:5432/easypaie_test
+      - name: EasyAgri integration tests (harvest, station, sales, Agri → Paie / Stock / Compta via EasyHub)
+        run: pnpm agri:test:e2e
+        env:
+          DATABASE_URL_TEST: postgresql://easy:easy@localhost:5432/easyagri_test
+      - name: EasyCompta integration tests (posting rules, anomalies, receivables, period locks)
+        run: pnpm compta:test:e2e
+        env:
+          DATABASE_URL_TEST: postgresql://easy:easy@localhost:5432/easycompta_test
+      - name: EasyBI integration tests (warehouse fed by EasyHub, cost per kilo, margin, cash)
+        run: pnpm bi:test:e2e
+        env:
+          DATABASE_URL_TEST: postgresql://easy:easy@localhost:5432/easybi_test
       - name: EasyStock API build
         run: pnpm --filter @easy/stock-api build
       - name: EasyStock web build
@@ -66,6 +83,9 @@ jobs:
         run: pnpm --filter @easy/rh-api build && pnpm --filter @easy/rh-web build
       - name: EasyPaie API and web builds
         run: pnpm --filter @easy/paie-api build && pnpm --filter @easy/paie-web build
+      - name: EasyAgri, EasyCompta and EasyBI API and web builds
+        run: |
+          for app in agri compta bi; do pnpm --filter @easy/$app-api build && pnpm --filter @easy/$app-web build; done
       - name: EasyStock mobile bundle (Android, Metro)
         run: pnpm --filter @easy/stock-mobile exec expo export --platform android --output-dir dist-check
         env:
@@ -99,8 +119,14 @@ jobs:
       - run: docker build -f infra/docker/rh-web.Dockerfile -t easy/rh-web .
       - run: docker build -f infra/docker/paie-api.Dockerfile -t easy/paie-api .
       - run: docker build -f infra/docker/paie-web.Dockerfile -t easy/paie-web .
+      - run: docker build -f infra/docker/agri-api.Dockerfile -t easy/agri-api .
+      - run: docker build -f infra/docker/agri-web.Dockerfile -t easy/agri-web .
+      - run: docker build -f infra/docker/compta-api.Dockerfile -t easy/compta-api .
+      - run: docker build -f infra/docker/compta-web.Dockerfile -t easy/compta-web .
+      - run: docker build -f infra/docker/bi-api.Dockerfile -t easy/bi-api .
+      - run: docker build -f infra/docker/bi-web.Dockerfile -t easy/bi-web .
       - name: Compose file is valid
         working-directory: infra
         run: |
-          sed -E 's/^(POSTGRES_PASSWORD|EASYSTOCK_DB_PASSWORD|EASYHUB_DB_PASSWORD|EASYRH_DB_PASSWORD|EASYPAIE_DB_PASSWORD|HUB_KEY_EASYSTOCK|HUB_KEY_EASYRH|HUB_KEY_EASYPAIE|HUB_ADMIN_KEY|EASYSTOCK_JWT_SECRET|EASYRH_JWT_SECRET|EASYPAIE_JWT_SECRET)=$/\1=ci0123456789abcdef0123456789abcdef/' .env.example > .env
+          sed -E 's/^([A-Z_]+_(DB_PASSWORD|JWT_SECRET)|POSTGRES_PASSWORD|HUB_KEY_[A-Z]+|HUB_ADMIN_KEY)=$/\1=ci0123456789abcdef0123456789abcdef/' .env.example > .env
           docker compose config --quiet

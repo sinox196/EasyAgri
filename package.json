@@ -8,10 +8,10 @@
     "node": ">=20"
   },
   "scripts": {
-    "build:packages": "pnpm -r --filter \"./packages/**\" build && pnpm --filter @easy/rh-shared build && pnpm --filter @easy/paie-shared build && pnpm --filter @easy/hub build",
+    "build:packages": "pnpm -r --filter \"./packages/**\" build && pnpm --filter @easy/rh-shared --filter @easy/paie-shared --filter @easy/agri-shared --filter @easy/compta-shared --filter @easy/bi-shared build && pnpm --filter @easy/hub build",
     "build": "pnpm build:packages && pnpm -r --filter \"./platform/**\" --filter \"./apps/**\" --filter \"!@easy/stock-mobile\" build",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm -r --filter \"./packages/**\" --filter \"./platform/**\" --filter @easy/rh-shared --filter @easy/paie-shared test && pnpm --filter @easy/stock-mobile test",
+    "test": "pnpm -r --filter \"./packages/**\" --filter \"./platform/**\" --filter @easy/rh-shared --filter @easy/paie-shared --filter @easy/agri-shared --filter @easy/compta-shared --filter @easy/bi-shared test && pnpm --filter @easy/stock-mobile test",
     "dev:hub": "pnpm --filter @easy/hub dev",
     "stock:dev:api": "pnpm --filter @easy/stock-api dev",
     "stock:dev:web": "pnpm --filter @easy/stock-web dev",
@@ -29,6 +29,18 @@
     "paie:dev:web": "pnpm --filter @easy/paie-web dev",
     "paie:db:migrate": "pnpm --filter @easy/paie-api prisma:migrate",
     "paie:setup:zina": "pnpm --filter @easy/paie-api setup:zina",
-    "paie:test:e2e": "pnpm --filter @easy/paie-api test:e2e"
+    "paie:test:e2e": "pnpm --filter @easy/paie-api test:e2e",
+    "agri:dev:api": "pnpm --filter @easy/agri-api dev",
+    "agri:dev:web": "pnpm --filter @easy/agri-web dev",
+    "agri:setup:zina": "pnpm --filter @easy/agri-api setup:zina",
+    "agri:test:e2e": "pnpm --filter @easy/agri-api test:e2e",
+    "compta:dev:api": "pnpm --filter @easy/compta-api dev",
+    "compta:dev:web": "pnpm --filter @easy/compta-web dev",
+    "compta:setup:zina": "pnpm --filter @easy/compta-api setup:zina",
+    "compta:test:e2e": "pnpm --filter @easy/compta-api test:e2e",
+    "bi:dev:api": "pnpm --filter @easy/bi-api dev",
+    "bi:dev:web": "pnpm --filter @easy/bi-web dev",
+    "bi:setup:zina": "pnpm --filter @easy/bi-api setup:zina",
+    "bi:test:e2e": "pnpm --filter @easy/bi-api test:e2e"
   }
 }

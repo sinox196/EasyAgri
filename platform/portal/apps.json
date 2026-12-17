@@ -3,12 +3,12 @@
     "description": "Intrants, emballages, produits frais : réceptions, sorties, lots FEFO, inventaires, achats." },
   { "id": "easyrh", "name": "EasyRH", "domain": "Ressources humaines", "derja": "شؤون العملة", "port": 8105, "status": "live", "phase": 2,
     "description": "Dossiers salariés, contrats, équipes, habilitations et badges." },
-  { "id": "easyagri", "name": "EasyAgri", "domain": "ERP agricole", "derja": "الفلاحة و المحطة", "port": 8102, "status": "planned", "phase": 2,
+  { "id": "easyagri", "name": "EasyAgri", "domain": "ERP agricole", "derja": "الفلاحة و المحطة", "port": 8102, "status": "live", "phase": 2,
     "description": "Serres et cycles, pointage, pesées, lots, station, qualité, commandes export." },
   { "id": "easypaie", "name": "EasyPaie", "domain": "Gestion de paie", "derja": "الخلاص", "port": 8104, "status": "live", "phase": 2,
     "description": "Paie tunisienne : bulletins, CNSS, IRPP, coût employeur par équipe, virements, déclaration CNSS." },
-  { "id": "easycompta", "name": "EasyCompta", "domain": "Comptabilité", "derja": "الحسابات", "port": 8103, "status": "planned", "phase": 3,
-    "description": "Journaux, écritures reçues des autres logiciels, lettrage, règlements." },
-  { "id": "easybi", "name": "EasyBI", "domain": "Business Intelligence", "derja": "لوحة القيادة", "port": 8106, "status": "planned", "phase": 4,
-    "description": "Coût par kilo, marges, rendements par serre, alertes de la direction." }
+  { "id": "easycompta", "name": "EasyCompta", "domain": "Comptabilité", "derja": "الحسابات", "port": 8103, "status": "live", "phase": 3,
+    "description": "Écritures reçues des autres logiciels sans devinette, anomalies, encaissements, balance, clôtures." },
+  { "id": "easybi", "name": "EasyBI", "domain": "Business Intelligence", "derja": "لوحة القيادة", "port": 8106, "status": "live", "phase": 4,
+    "description": "Récolte, coût direct par kilo, ventes et marge, trésorerie 13 semaines, alertes de la direction." }
 ]
