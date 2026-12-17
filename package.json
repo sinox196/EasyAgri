@@ -1,0 +1,24 @@
+{
+  "name": "easy-suite",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Easy Suite — ERP local de Zina Fresh (EasyStock, EasyAgri, EasyCompta, EasyPaie, EasyRH, EasyBI)",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build:packages": "pnpm -r --filter \"./packages/**\" build",
+    "build": "pnpm build:packages && pnpm -r --filter \"./platform/**\" --filter \"./apps/**\" --filter \"!@easy/stock-mobile\" build",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r --filter \"./packages/**\" --filter \"./platform/**\" test && pnpm --filter @easy/stock-mobile test",
+    "dev:hub": "pnpm --filter @easy/hub dev",
+    "stock:dev:api": "pnpm --filter @easy/stock-api dev",
+    "stock:dev:web": "pnpm --filter @easy/stock-web dev",
+    "stock:dev:mobile": "pnpm --filter @easy/stock-mobile start",
+    "stock:db:migrate": "pnpm --filter @easy/stock-api prisma:migrate",
+    "stock:db:seed": "pnpm --filter @easy/stock-api seed",
+    "stock:db:seed:zina": "pnpm --filter @easy/stock-api seed:zina",
+    "stock:test:e2e": "pnpm --filter @easy/stock-api test:e2e"
+  }
+}

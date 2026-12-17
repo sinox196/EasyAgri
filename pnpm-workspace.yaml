@@ -1,0 +1,14 @@
+# Easy Suite — chaque logiciel est un dossier sous apps/<logiciel>/<couche>,
+# la plateforme commune sous platform/*, les bibliothèques partagées sous packages/*.
+packages:
+  - "apps/*/*"
+  - "platform/*"
+  - "packages/*"
+onlyBuiltDependencies:
+  - "@prisma/client"
+  - "@prisma/engines"
+  - prisma
+  - bcrypt
+  - esbuild
+  - "@nestjs/core"
+  - sharp
