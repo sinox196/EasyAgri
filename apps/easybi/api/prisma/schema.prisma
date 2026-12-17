@@ -1,0 +1,268 @@
+// EasyBI — entrepôt d'indicateurs de Zina Fresh (base `easybi`, propre à ce logiciel).
+// Alimenté uniquement par EasyHub : jamais de lecture directe des bases des autres logiciels.
+// Client Prisma généré hors de node_modules/@prisma/client pour ne pas écraser celui des autres logiciels.
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  BI_ADMIN
+  DIRECTION
+  LECTEUR
+}
+
+enum OutboxStatus {
+  PENDING
+  PUBLISHED
+  FAILED
+}
+
+/// Comptes EasyBI (créés par l'administrateur, mot de passe provisoire à changer).
+model User {
+  id                 String    @id @default(uuid()) @db.Uuid
+  email              String    @unique
+  fullName           String
+  passwordHash       String
+  role               UserRole
+  isActive           Boolean   @default(true)
+  mustChangePassword Boolean   @default(true)
+  failedLogins       Int       @default(0)
+  lockedUntil        DateTime? @db.Timestamptz(3)
+  lastLoginAt        DateTime? @db.Timestamptz(3)
+  createdAt          DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime  @updatedAt @db.Timestamptz(3)
+
+  sessions Session[]
+
+  @@map("users")
+}
+
+/// Session = famille de refresh tokens. Rejouer un token déjà utilisé révoque toute la famille.
+model Session {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @db.Uuid
+  refreshHash String    @unique
+  expiresAt   DateTime  @db.Timestamptz(3)
+  revokedAt   DateTime? @db.Timestamptz(3)
+  ip          String?
+  userAgent   String?
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  rotatedAt   DateTime? @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+/// Refresh tokens déjà échangés : leur réutilisation signale un vol.
+model UsedRefreshToken {
+  hash      String   @id
+  sessionId String   @db.Uuid
+  usedAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([sessionId])
+  @@map("used_refresh_tokens")
+}
+
+/// Journal d'audit (ajout seul) : auteur, horodatage, action, champs modifiés.
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String?  @db.Uuid
+  action     String
+  entityType String
+  entityId   String?
+  data       Json?
+  ip         String?
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+/// Outbox transactionnelle relayée vers EasyHub (même structure dans chaque logiciel, voir @easy/suite-node).
+model OutboxEvent {
+  id            String       @id @default(uuid()) @db.Uuid
+  topic         String
+  version       Int
+  subject       String
+  payload       Json
+  actorId       String?      @db.Uuid
+  occurredAt    DateTime     @db.Timestamptz(3)
+  createdAt     DateTime     @default(now()) @db.Timestamptz(3)
+  status        OutboxStatus @default(PENDING)
+  attempts      Int          @default(0)
+  nextAttemptAt DateTime     @default(now()) @db.Timestamptz(3)
+  lastError     String?
+  publishedAt   DateTime?    @db.Timestamptz(3)
+  hubSeq        BigInt?
+
+  @@index([status, nextAttemptAt, createdAt])
+  @@map("outbox_events")
+}
+
+/// Événements reçus d'EasyHub (idempotence, voir @easy/suite-node InboxConsumer).
+model InboxEvent {
+  eventId    String    @id @db.Uuid
+  seq        BigInt
+  topic      String
+  version    Int
+  source     String
+  subject    String
+  payload    Json
+  status     String
+  error      String?
+  receivedAt DateTime  @default(now()) @db.Timestamptz(3)
+  appliedAt  DateTime? @db.Timestamptz(3)
+
+  @@index([status])
+  @@index([seq])
+  @@map("inbox_events")
+}
+
+// ───────────────────────── Entrepôt (faits reçus) ─────────────────────────
+
+/// Lot brut réceptionné (agri.harvest.lot.received), statut tenu à jour par agri.lot.status_changed.
+model FactLot {
+  lotCode     String   @id
+  cycleId     String   @db.Uuid
+  greenhouse  String
+  variety     String
+  sku         String
+  netKg       Decimal  @db.Decimal(14, 3)
+  crates      Int
+  harvestedOn DateTime @db.Date
+  status      String
+  reason      String?
+  updatedAt   DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([harvestedOn])
+  @@index([cycleId])
+  @@map("fact_lots")
+}
+
+/// Facture de vente (agri.invoice.issued). Une nouvelle version (V2…) remplace la précédente.
+model FactInvoice {
+  invoiceNumber  String    @id
+  version        Int
+  customerCode   String
+  customerName   String
+  market         String
+  currency       String
+  exchangeRate   Decimal   @db.Decimal(12, 6)
+  issuedOn       DateTime  @db.Date
+  dueOn          DateTime  @db.Date
+  kg             Decimal   @db.Decimal(14, 3)
+  /// Hors taxes, en dinars au cours de la facture : chiffre d'affaires.
+  revenueTnd     Decimal   @db.Decimal(15, 3)
+  /// TTC en dinars : ce que le client doit.
+  totalTnd       Decimal   @db.Decimal(15, 3)
+  totalCurrency  Decimal   @db.Decimal(15, 3)
+  paidCurrency   Decimal   @default(0) @db.Decimal(15, 3)
+  paidTnd        Decimal   @default(0) @db.Decimal(15, 3)
+  fullyPaid      Boolean   @default(false)
+  lastPaidOn     DateTime? @db.Date
+  comptaStatus   String?
+  comptaNumber   String?
+  comptaReason   String?
+
+  lines FactInvoiceLine[]
+
+  @@index([issuedOn])
+  @@map("fact_invoices")
+}
+
+model FactInvoiceLine {
+  id            String  @id @default(uuid()) @db.Uuid
+  invoiceNumber String
+  sku           String
+  kg            Decimal @db.Decimal(14, 3)
+  revenueTnd    Decimal @db.Decimal(15, 3)
+
+  invoice FactInvoice @relation(fields: [invoiceNumber], references: [invoiceNumber], onDelete: Cascade)
+
+  @@index([invoiceNumber])
+  @@map("fact_invoice_lines")
+}
+
+/// Encaissement lettré (compta.payment.matched) ; montant négatif = encaissement annulé.
+model FactPayment {
+  eventId       String   @id @db.Uuid
+  invoiceNumber String
+  paidOn        DateTime @db.Date
+  amount        Decimal  @db.Decimal(15, 3)
+  amountTnd     Decimal  @db.Decimal(15, 3)
+  currency      String
+
+  @@index([paidOn])
+  @@map("fact_payments")
+}
+
+/// Paie approuvée (paie.period.approved) : totaux du mois, sans montant individuel.
+model FactPayroll {
+  month        String   @id
+  headcount    Int
+  gross        Decimal  @db.Decimal(15, 3)
+  net          Decimal  @db.Decimal(15, 3)
+  employerCost Decimal  @db.Decimal(15, 3)
+  receivedAt   DateTime @db.Timestamptz(3)
+
+  costs FactLaborCost[]
+
+  @@map("fact_payrolls")
+}
+
+/// Coût employeur ventilé par centre de coût / cycle (remplacé à chaque nouvelle approbation du mois).
+model FactLaborCost {
+  id           String  @id @default(uuid()) @db.Uuid
+  month        String
+  costCenter   String
+  cycleId      String? @db.Uuid
+  employerCost Decimal @db.Decimal(15, 3)
+  hours        Decimal @db.Decimal(10, 2)
+
+  payroll FactPayroll @relation(fields: [month], references: [month], onDelete: Cascade)
+
+  @@index([month])
+  @@map("fact_labor_costs")
+}
+
+/// Mouvement de stock valorisé (stock.movement.posted).
+model FactStockMovement {
+  movementId    String   @id @db.Uuid
+  day           DateTime @db.Date
+  type          String
+  sku           String
+  productName   String
+  warehouseCode String
+  quantity      Decimal  @db.Decimal(14, 3)
+  totalCost     Decimal  @db.Decimal(15, 3)
+  currency      String
+  referenceType String?
+  referenceId   String?
+
+  @@index([day])
+  @@map("fact_stock_movements")
+}
+
+/// Dernier statut comptable de chaque pièce envoyée à EasyCompta (compta.document.status).
+model FactDocumentStatus {
+  externalKey  String   @id
+  sourceApp    String
+  status       String
+  journal      String?
+  comptaNumber String?
+  reason       String?
+  updatedAt    DateTime @db.Timestamptz(3)
+
+  @@index([status])
+  @@map("fact_document_statuses")
+}
