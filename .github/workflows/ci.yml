@@ -125,6 +125,7 @@ jobs:
       - run: docker build -f infra/docker/compta-web.Dockerfile -t easy/compta-web .
       - run: docker build -f infra/docker/bi-api.Dockerfile -t easy/bi-api .
       - run: docker build -f infra/docker/bi-web.Dockerfile -t easy/bi-web .
+      - run: docker build -f infra/docker/portal.Dockerfile -t easy/portal .
       - name: Compose file is valid
         working-directory: infra
         run: |

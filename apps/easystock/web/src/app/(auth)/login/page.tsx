@@ -68,6 +68,9 @@ function LoginForm() {
         <Button type="submit" className="w-full" size="lg" loading={formState.isSubmitting}>
           {t('auth.login')}
         </Button>
+        <a href="/portail" className="block text-center text-sm text-muted-foreground hover:text-foreground">
+          ← Easy Suite
+        </a>
       </form>
     </AuthLayout>
   );

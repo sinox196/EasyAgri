@@ -12,6 +12,7 @@
   "dependencies": {
     "@easy/design-tokens": "workspace:*",
     "@easy/paie-shared": "workspace:*",
+    "@easy/web-suite": "workspace:*",
     "@fontsource-variable/inter": "5.2.8",
     "@radix-ui/react-dialog": "1.1.23",
     "@radix-ui/react-slot": "1.2.4",

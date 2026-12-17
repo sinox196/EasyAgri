@@ -10,7 +10,7 @@ COPY apps/easypaie/shared ./apps/easypaie/shared
 COPY apps/easypaie/web ./apps/easypaie/web
 RUN pnpm install --frozen-lockfile --filter @easy/paie-web...
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN pnpm --filter "./packages/design-tokens" --filter @easy/paie-shared build \
+RUN pnpm --filter "./packages/design-tokens" --filter "./packages/web-suite" --filter @easy/paie-shared build \
  && pnpm --filter @easy/paie-web build
 
 FROM node:22-bookworm-slim AS runtime

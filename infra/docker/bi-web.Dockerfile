@@ -10,7 +10,7 @@ COPY apps/easybi/shared ./apps/easybi/shared
 COPY apps/easybi/web ./apps/easybi/web
 RUN pnpm install --frozen-lockfile --filter @easy/bi-web...
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN pnpm --filter "./packages/design-tokens" --filter @easy/bi-shared build \
+RUN pnpm --filter "./packages/design-tokens" --filter "./packages/web-suite" --filter @easy/bi-shared build \
  && pnpm --filter @easy/bi-web build
 
 FROM node:22-bookworm-slim AS runtime

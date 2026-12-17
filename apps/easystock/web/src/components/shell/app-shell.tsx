@@ -4,7 +4,7 @@ import { LOCALE_LABELS, SUPPORTED_LOCALES } from '@easy/i18n';
 import * as DM from '@radix-ui/react-dropdown-menu';
 import { useQuery } from '@tanstack/react-query';
 import { Command } from 'cmdk';
-import { Bell, Building2, Check, LogOut, Menu, Monitor, Moon, Search, ShieldCheck, Sun, User, X } from 'lucide-react';
+import { Bell, Building2, Check, LayoutGrid, LogOut, Menu, Monitor, Moon, Search, ShieldCheck, Sun, User, X } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
@@ -240,6 +240,9 @@ export function AppShell({ children }: { children: ReactNode }) {
           </button>
           <div className="ms-auto flex items-center gap-2">
             {org?.isDemo && <Badge tone="demo">{t('app.demoBadge')}</Badge>}
+            <a href="/portail" className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-muted" title="Easy Suite">
+              <LayoutGrid className="size-5" /> <span className="hidden sm:inline">Easy Suite</span>
+            </a>
             <Link href="/notifications" className="relative rounded-lg p-2 hover:bg-muted" aria-label={t('common.notifications')}>
               <Bell className="size-5" />
               {!!unread.data?.unreadCount && (

@@ -10,7 +10,7 @@ COPY apps/easycompta/shared ./apps/easycompta/shared
 COPY apps/easycompta/web ./apps/easycompta/web
 RUN pnpm install --frozen-lockfile --filter @easy/compta-web...
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN pnpm --filter "./packages/design-tokens" --filter @easy/compta-shared build \
+RUN pnpm --filter "./packages/design-tokens" --filter "./packages/web-suite" --filter @easy/compta-shared build \
  && pnpm --filter @easy/compta-web build
 
 FROM node:22-bookworm-slim AS runtime

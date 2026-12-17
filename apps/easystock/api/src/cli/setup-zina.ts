@@ -51,10 +51,13 @@ const PRODUCTS: StarterProduct[] = [
   { sku: 'EMB-FILM', name: 'Film étirable', category: 'Emballages', baseUnit: 'pc', tracking: 'NONE', hasExpiry: false, allowFractionalQty: false },
   // Intrants : lot fournisseur et date de validité obligatoires (un intrant expiré est bloqué).
   { sku: 'INT-ENG-NPK', name: 'Engrais NPK', category: 'Intrants — engrais', baseUnit: 'kg', tracking: 'LOT', hasExpiry: true, allowFractionalQty: true },
-  // Produits frais : un lot par récolte (brut) ou par fabrication (conditionné), sortie FEFO.
-  { sku: 'PF-TC-BRUT', name: 'Tomate cerise — lot brut', category: 'Produits frais', baseUnit: 'kg', tracking: 'LOT', hasExpiry: true, allowFractionalQty: true },
-  { sku: 'PF-TC-EXP', name: 'Tomate cerise — lot conditionné export', category: 'Produits frais', baseUnit: 'kg', tracking: 'LOT', hasExpiry: true, allowFractionalQty: true },
-  { sku: 'PF-TC-DECL', name: 'Tomate cerise — écart de tri', category: 'Produits frais', baseUnit: 'kg', tracking: 'LOT', hasExpiry: true, allowFractionalQty: true },
+  // Produits frais : un lot par récolte (vrac) ou par fabrication (conditionné), sortie FEFO.
+  // Codes communs à la suite : EasyAgri déclare ses lots et facture avec ces mêmes sku.
+  { sku: 'TC-VRAC', name: 'Tomate cerise en vrac (lot de récolte)', category: 'Produits frais', baseUnit: 'kg', tracking: 'LOT', hasExpiry: true, allowFractionalQty: true },
+  { sku: 'TC-GRAPPE', name: 'Tomate cerise grappe', category: 'Produits frais', baseUnit: 'kg', tracking: 'LOT', hasExpiry: true, allowFractionalQty: true },
+  { sku: 'TC-BARQ-250', name: 'Tomate cerise barquette 250 g', category: 'Produits frais', baseUnit: 'kg', tracking: 'LOT', hasExpiry: true, allowFractionalQty: true },
+  { sku: 'TC-BARQ-500', name: 'Tomate cerise barquette 500 g', category: 'Produits frais', baseUnit: 'kg', tracking: 'LOT', hasExpiry: true, allowFractionalQty: true },
+  { sku: 'TC-DECL', name: 'Tomate cerise — écart de tri', category: 'Produits frais', baseUnit: 'kg', tracking: 'LOT', hasExpiry: true, allowFractionalQty: true },
 ];
 
 async function main() {

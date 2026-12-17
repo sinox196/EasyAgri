@@ -12,7 +12,7 @@
       <svg viewBox="0 0 40 28" width="40" height="28" aria-hidden="true"><path d="M2 26V12l9-9 9 9 9-9 9 9v14" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M11 26V15M29 26V15M20 26V18" stroke="currentColor" stroke-width="3"/></svg>
       <div>
         <strong>Zina Fresh</strong>
-        <span>Easy Suite · serveur local</span>
+        <span id="where">Easy Suite · serveur local</span>
       </div>
     </div>
     <div id="hub" class="pill pill-wait" role="status">Liaison entre logiciels : vérification…</div>
@@ -20,10 +20,27 @@
 
   <main>
     <h1>Bonjour, choisissez votre logiciel</h1>
-    <p class="lead" lang="ar" dir="rtl">اختار اللوجيسيال متاعك</p>
+    <p class="lead"><span lang="ar" dir="rtl">اختار اللوجيسيال متاعك وادخل بالكونت متاعك</span></p>
     <section id="apps" class="grid" aria-label="Logiciels"></section>
     <noscript><p>Activez JavaScript, ou ouvrez directement EasyStock sur le port 8101 de ce serveur.</p></noscript>
   </main>
+
+  <dialog id="login" aria-labelledby="login-title">
+    <form id="login-form" method="post" action="">
+      <h2 id="login-title"></h2>
+      <p id="login-subtitle" class="sub"></p>
+      <p id="login-error" class="error" role="alert" hidden></p>
+      <label for="login-email">E-mail</label>
+      <input id="login-email" name="email" type="email" autocomplete="username" required>
+      <label for="login-password">Mot de passe</label>
+      <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+      <div class="actions">
+        <button type="button" id="login-cancel" class="ghost">Annuler</button>
+        <button type="submit">Entrer</button>
+      </div>
+      <a id="login-direct" class="direct" href="#">Ouvrir le logiciel sans passer par le portail</a>
+    </form>
+  </dialog>
 
   <footer>
     Problème d'accès ? Contactez le responsable informatique. Les données restent sur le serveur de l'entreprise.

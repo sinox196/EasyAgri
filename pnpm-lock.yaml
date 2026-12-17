@@ -126,6 +126,9 @@ importers:
       '@easy/design-tokens':
         specifier: workspace:*
         version: link:../../../packages/design-tokens
+      '@easy/web-suite':
+        specifier: workspace:*
+        version: link:../../../packages/web-suite
       '@fontsource-variable/inter':
         specifier: 5.2.8
         version: 5.2.8
@@ -306,6 +309,9 @@ importers:
       '@easy/design-tokens':
         specifier: workspace:*
         version: link:../../../packages/design-tokens
+      '@easy/web-suite':
+        specifier: workspace:*
+        version: link:../../../packages/web-suite
       '@fontsource-variable/inter':
         specifier: 5.2.8
         version: 5.2.8
@@ -486,6 +492,9 @@ importers:
       '@easy/design-tokens':
         specifier: workspace:*
         version: link:../../../packages/design-tokens
+      '@easy/web-suite':
+        specifier: workspace:*
+        version: link:../../../packages/web-suite
       '@fontsource-variable/inter':
         specifier: 5.2.8
         version: 5.2.8
@@ -666,6 +675,9 @@ importers:
       '@easy/paie-shared':
         specifier: workspace:*
         version: link:../shared
+      '@easy/web-suite':
+        specifier: workspace:*
+        version: link:../../../packages/web-suite
       '@fontsource-variable/inter':
         specifier: 5.2.8
         version: 5.2.8
@@ -846,6 +858,9 @@ importers:
       '@easy/rh-shared':
         specifier: workspace:*
         version: link:../shared
+      '@easy/web-suite':
+        specifier: workspace:*
+        version: link:../../../packages/web-suite
       '@fontsource-variable/inter':
         specifier: 5.2.8
         version: 5.2.8
@@ -1119,6 +1134,9 @@ importers:
       '@easy/stock-api-client':
         specifier: workspace:*
         version: link:../../../packages/api-client
+      '@easy/web-suite':
+        specifier: workspace:*
+        version: link:../../../packages/web-suite
       '@fontsource-variable/inter':
         specifier: 5.2.8
         version: 5.2.8
@@ -1282,6 +1300,18 @@ importers:
       '@easy/contracts':
         specifier: workspace:*
         version: link:../contracts
+    devDependencies:
+      '@types/node':
+        specifier: 22.18.8
+        version: 22.18.8
+      typescript:
+        specifier: 5.9.3
+        version: 5.9.3
+      vitest:
+        specifier: 3.2.7
+        version: 3.2.7(@types/node@22.18.8)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.2)(tsx@4.20.6)(yaml@2.9.1)
+
+  packages/web-suite:
     devDependencies:
       '@types/node':
         specifier: 22.18.8

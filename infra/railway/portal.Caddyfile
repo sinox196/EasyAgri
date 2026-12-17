@@ -1,0 +1,24 @@
+# Portail Easy Suite pour l'essai en ligne (Railway) : un domaine par logiciel, donc les adresses
+# viennent des variables du service (le portail du serveur local utilise les ports, voir gateway/).
+{
+	admin off
+	auto_https off
+}
+
+:{$PORT:8080} {
+	encode gzip
+	# Voyant « liaison » : santé d'EasyHub par le réseau privé, sans exposer le hub.
+	handle /etat/hub {
+		rewrite * /health
+		reverse_proxy {$HUB_INTERNAL}
+	}
+	handle /config.json {
+		header Content-Type application/json
+		header Cache-Control no-store
+		respond `{"label":"{$PORTAL_LABEL}","apps":{"easystock":"{$EASYSTOCK_URL}","easyagri":"{$EASYAGRI_URL}","easycompta":"{$EASYCOMPTA_URL}","easypaie":"{$EASYPAIE_URL}","easyrh":"{$EASYRH_URL}","easybi":"{$EASYBI_URL}"}}` 200
+	}
+	handle {
+		root * /srv/portal
+		file_server
+	}
+}

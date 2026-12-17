@@ -9,7 +9,7 @@ COPY packages ./packages
 COPY apps/easystock/web ./apps/easystock/web
 RUN pnpm install --frozen-lockfile --filter @easy/stock-web...
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN pnpm --filter "./packages/shared" --filter "./packages/i18n" --filter "./packages/design-tokens" --filter "./packages/api-client" build \
+RUN pnpm --filter "./packages/shared" --filter "./packages/i18n" --filter "./packages/design-tokens" --filter "./packages/web-suite" --filter "./packages/api-client" build \
  && pnpm --filter @easy/stock-web build
 
 FROM node:22-bookworm-slim AS runtime

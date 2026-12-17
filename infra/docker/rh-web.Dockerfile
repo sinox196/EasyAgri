@@ -10,7 +10,7 @@ COPY apps/easyrh/shared ./apps/easyrh/shared
 COPY apps/easyrh/web ./apps/easyrh/web
 RUN pnpm install --frozen-lockfile --filter @easy/rh-web...
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN pnpm --filter "./packages/design-tokens" --filter @easy/rh-shared build \
+RUN pnpm --filter "./packages/design-tokens" --filter "./packages/web-suite" --filter @easy/rh-shared build \
  && pnpm --filter @easy/rh-web build
 
 FROM node:22-bookworm-slim AS runtime

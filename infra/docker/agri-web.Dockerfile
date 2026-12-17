@@ -10,7 +10,7 @@ COPY apps/easyagri/shared ./apps/easyagri/shared
 COPY apps/easyagri/web ./apps/easyagri/web
 RUN pnpm install --frozen-lockfile --filter @easy/agri-web...
 ENV NEXT_TELEMETRY_DISABLED=1
-RUN pnpm --filter "./packages/design-tokens" --filter @easy/agri-shared build \
+RUN pnpm --filter "./packages/design-tokens" --filter "./packages/web-suite" --filter @easy/agri-shared build \
  && pnpm --filter @easy/agri-web build
 
 FROM node:22-bookworm-slim AS runtime

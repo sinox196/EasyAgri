@@ -52,6 +52,9 @@ function LoginForm() {
       <Button type="submit" size="lg" className="w-full" loading={busy}>
         Se connecter
       </Button>
+      <a href="/portail" className="block text-center text-sm text-muted-foreground hover:text-foreground">
+        ← Portail Easy Suite
+      </a>
     </form>
   );
 }

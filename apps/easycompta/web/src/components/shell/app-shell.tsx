@@ -1,7 +1,7 @@
 'use client';
 
 import { ROLE_LABELS, type Permission } from '@easy/compta-shared';
-import { AlertTriangle, BookOpen, CalendarCheck, KeyRound, LayoutDashboard, ListTree, LogOut, Menu, Scale, ScrollText, UserCog, Users, Wallet } from 'lucide-react';
+import { AlertTriangle, BookOpen, CalendarCheck, KeyRound, LayoutDashboard, LayoutGrid, ListTree, LogOut, Menu, Scale, ScrollText, UserCog, Users, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { ReactNode, useEffect, useState } from 'react';
@@ -75,6 +75,13 @@ export function AppShell({ children }: { children: ReactNode }) {
               <p className="text-sm font-semibold leading-tight">{me.fullName}</p>
               <p className="text-xs text-muted-foreground">{ROLE_LABELS[me.role]}</p>
             </div>
+            <a
+              href="/portail"
+              className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted"
+              title="Revenir au portail pour choisir un autre logiciel"
+            >
+              <LayoutGrid className="size-4" /> <span className="hidden sm:inline">Easy Suite</span>
+            </a>
             <Link
               href="/mot-de-passe"
               className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm hover:bg-muted"
