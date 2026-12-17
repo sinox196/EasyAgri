@@ -6,13 +6,21 @@
 
 Un projet Railway, trois services, tous construits depuis la racine du dépôt :
 
-| Service | Source | Fichier de config (Settings → Config-as-code) |
+| Service | Source | Réglages (repris de `apps/easyrh/*/railway.json`) |
 |---|---|---|
-| `Postgres` | base PostgreSQL Railway | — |
-| `rh-api` | ce dépôt, branche de travail | `apps/easyrh/api/railway.json` |
-| `rh-web` | ce dépôt, branche de travail | `apps/easyrh/web/railway.json` |
+| `Postgres` | modèle PostgreSQL Railway | — |
+| `rh-api` | ce dépôt, branche de travail | Dockerfile `infra/docker/rh-api.Dockerfile`, healthcheck `/api/v1/health` (timeout 120 s), start command ci-dessous |
+| `rh-web` | ce dépôt, branche de travail | Dockerfile `infra/docker/rh-web.Dockerfile`, healthcheck `/connexion` |
 
 Laisser **Root Directory vide** (les Dockerfiles copient plusieurs dossiers du monorepo).
+Railway n'accepte plus de fichier Config-as-code sur un nouveau service : saisir ces réglages
+directement dans Settings (les fichiers `railway.json` servent de référence).
+
+Start command de `rh-api` :
+
+```
+sh -c 'npx prisma migrate deploy && (node dist/cli/setup-rh.js || true) && node dist/main.js'
+```
 
 ## Variables
 
@@ -44,3 +52,6 @@ API_URL=http://${{rh-api.RAILWAY_PRIVATE_DOMAIN}}:4200
 
 Puis `rh-web` → Settings → Networking → **Generate Domain** (port 3000) : c'est le lien à ouvrir.
 `rh-api` n'a pas besoin de domaine public (le web lui parle par le réseau privé).
+
+Une fois connecté, changer le mot de passe administrateur (menu Comptes et liaison), puis supprimer
+`ZINA_ADMIN_PASSWORD` des variables de `rh-api`.
