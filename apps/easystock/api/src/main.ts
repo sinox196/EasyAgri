@@ -10,9 +10,9 @@ async function bootstrap() {
   configureApp(app);
   if (env().NODE_ENV !== 'production' || process.env.ENABLE_SWAGGER === 'true') setupSwagger(app);
   app.enableShutdownHooks();
-  // '::' accepts IPv4 and IPv6 (Railway's private network is IPv6).
-  await app.listen(env().PORT, '::');
-  Logger.log(`StockItEasy API listening on :${env().PORT} (docs: /api/docs)`, 'Bootstrap');
+  // Local server: IPv4 on every interface by default. HOST='::' accepts IPv6 too where the kernel supports it.
+  await app.listen(env().PORT, env().HOST);
+  Logger.log(`EasyStock API listening on :${env().PORT} (docs: /api/docs)`, 'Bootstrap');
 }
 
 void bootstrap();

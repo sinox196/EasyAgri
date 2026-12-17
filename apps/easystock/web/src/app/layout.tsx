@@ -13,7 +13,7 @@ import { LOCALE_COOKIE } from '@/providers/i18n';
 import { THEME_COOKIE, ThemeChoice, themeScript } from '@/providers/theme';
 
 export const metadata: Metadata = {
-  title: { default: 'StockItEasy', template: '%s · StockItEasy' },
+  title: { default: 'EasyStock', template: '%s · EasyStock' },
   description: 'Gestion de stock intelligente — Web, Android & iOS',
   icons: { icon: '/icon.png', apple: '/icon.png' },
 };

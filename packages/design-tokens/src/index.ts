@@ -1,6 +1,6 @@
 /**
- * StockItEasy design tokens — single source for web (Tailwind preset) and mobile (React Native).
- * Palette: Deep Navy / Electric Blue / Emerald, aligned with the StockItEasy logo.
+ * EasyStock design tokens — single source for web (Tailwind preset) and mobile (React Native).
+ * Palette: Deep Navy / Electric Blue / Emerald, aligned with the EasyStock logo.
  */
 
 export const palette = {

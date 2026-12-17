@@ -56,7 +56,7 @@ function qs(query?: Query): string {
 }
 
 /**
- * Typed client for the StockItEasy API, shared by the web and mobile apps.
+ * Typed client for the EasyStock API, shared by the web and mobile apps.
  * Handles bearer tokens, the tenant header, idempotency keys, and a single-flight
  * token refresh on 401 followed by one retry.
  */

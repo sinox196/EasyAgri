@@ -32,7 +32,7 @@ export function AuthLayout({ title, subtitle, children, footer }: { title: strin
       <div className="relative hidden flex-col justify-between overflow-hidden bg-gradient-to-br from-navy-900 via-[#0b2a63] to-blue-700 p-10 text-white lg:flex">
         <Link href="/" className="flex items-center gap-2">
           <Image src="/icon.png" alt="" width={40} height={40} />
-          <span className="text-xl font-bold">StockItEasy</span>
+          <span className="text-xl font-bold">EasyStock</span>
         </Link>
         <div className="max-w-md">
           <h2 className="text-3xl font-bold leading-tight">{t('landing.heroTitle')}</h2>
@@ -45,7 +45,7 @@ export function AuthLayout({ title, subtitle, children, footer }: { title: strin
         <div className="flex items-center justify-between p-4">
           <Link href="/" className="flex items-center gap-2 lg:invisible">
             <Image src="/icon.png" alt="" width={32} height={32} />
-            <span className="font-bold">StockItEasy</span>
+            <span className="font-bold">EasyStock</span>
           </Link>
           <LanguageSwitcher />
         </div>

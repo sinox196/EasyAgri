@@ -256,7 +256,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
       can: (p) => !!org?.role.permissions.includes(p),
       reload: load,
       signIn: async (email, password) => {
-        const res = await api.auth.login({ email, password, client: 'mobile', deviceName: 'StockItEasy mobile' });
+        const res = await api.auth.login({ email, password, client: 'mobile', deviceName: 'EasyStock mobile' });
         session.setToken(res.accessToken);
         await session.setRefreshToken(res.refreshToken ?? null);
         return load();

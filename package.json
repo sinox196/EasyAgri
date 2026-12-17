@@ -18,7 +18,7 @@
     "stock:dev:mobile": "pnpm --filter @easy/stock-mobile start",
     "stock:db:migrate": "pnpm --filter @easy/stock-api prisma:migrate",
     "stock:db:seed": "pnpm --filter @easy/stock-api seed",
-    "stock:db:seed:zina": "pnpm --filter @easy/stock-api seed:zina",
+    "stock:setup:zina": "pnpm --filter @easy/stock-api setup:zina",
     "stock:test:e2e": "pnpm --filter @easy/stock-api test:e2e"
   }
 }

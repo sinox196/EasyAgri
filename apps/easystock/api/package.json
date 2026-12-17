@@ -12,7 +12,7 @@
     "prisma:migrate": "prisma migrate dev",
     "prisma:deploy": "prisma migrate deploy",
     "seed": "ts-node --transpile-only prisma/seed.ts",
-    "seed:zina": "ts-node --transpile-only prisma/seed-zina.ts",
+    "setup:zina": "ts-node --transpile-only src/cli/setup-zina.ts",
     "openapi": "ts-node --transpile-only scripts/export-openapi.ts",
     "test": "jest --runInBand",
     "test:e2e": "jest --runInBand --config test/jest-e2e.config.js"

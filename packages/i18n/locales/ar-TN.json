@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "StockItEasy",
+    "name": "EasyStock",
     "tagline": "سيّر الستوك متاعك، توقّع حاجياتك، وحافظ على الخزينة.",
     "demoBadge": "معطيات تجريبية"
   },
@@ -781,7 +781,7 @@
   },
   "landing": {
     "heroTitle": "الستوك، المبيعات والكاسة متاعك في واجهة وحدة.",
-    "heroSubtitle": "StockItEasy موش كان يسيّر الستوك متاعك: يعاونك تتوقّع حاجياتك، تحافظ على الخزينة، وتاخو قرارات تجارية خير.",
+    "heroSubtitle": "EasyStock موش كان يسيّر الستوك متاعك: يعاونك تتوقّع حاجياتك، تحافظ على الخزينة، وتاخو قرارات تجارية خير.",
     "ctaStart": "ابدا",
     "ctaLogin": "ادخل",
     "featuresTitle": "كل ما تحتاجو باش تسيّر الستوك",
@@ -809,7 +809,7 @@
     "faq3a": "الحساب والتعديلات في الموبايل يتسجّلو في التليفون ومن بعد يتزامنو، مع كشف التعارضات.",
     "contactTitle": "اتّصل بينا",
     "contactText": "عندك سؤال ولا تحب ديمو؟ اكتبلنا.",
-    "footer": "© {year} StockItEasy. جميع الحقوق محفوظة.",
+    "footer": "© {year} EasyStock. جميع الحقوق محفوظة.",
     "navFeatures": "المميزات"
   },
   "errors": {
@@ -867,12 +867,12 @@
     "sameWarehouse": "اختار مخزن آخر"
   },
   "emails": {
-    "verifySubject": "أكّد الإيميل متاعك — StockItEasy",
+    "verifySubject": "أكّد الإيميل متاعك — EasyStock",
     "verifyBody": "عسلامة {name}،\n\nأكّد الإيميل متاعك بالرابط هذا:\n{link}\n\nالرابط صالح 24 ساعة.",
-    "resetSubject": "تبديل كلمة السرّ — StockItEasy",
+    "resetSubject": "تبديل كلمة السرّ — EasyStock",
     "resetBody": "عسلامة {name}،\n\nباش تختار كلمة سرّ جديدة، حلّ الرابط هذا:\n{link}\n\nالرابط صالح ساعة وحدة. كان موش إنت اللي طلبت، ما تعمل شي.",
-    "inviteSubject": "{inviter} يستدعيك لـ StockItEasy",
-    "inviteBody": "عسلامة،\n\n{inviter} يستدعيك باش تنضمّ لـ {organization} على StockItEasy.\nاقبل الدعوة:\n{link}\n\nالرابط صالح 7 أيّام."
+    "inviteSubject": "{inviter} يستدعيك لـ EasyStock",
+    "inviteBody": "عسلامة،\n\n{inviter} يستدعيك باش تنضمّ لـ {organization} على EasyStock.\nاقبل الدعوة:\n{link}\n\nالرابط صالح 7 أيّام."
   },
   "admin": {
     "title": "لوحة الإدارة العامة",

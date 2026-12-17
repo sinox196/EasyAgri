@@ -1,0 +1,44 @@
+:root {
+  --ink: #12302b;
+  --ink-soft: #46605a;
+  --green: #0e6b55;
+  --green-soft: #e3f2ec;
+  --sand: #fbf4e6;
+  --amber: #8a5a00;
+  --line: #d9e4df;
+  --bg: #f6f9f7;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Arabic", sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: flex; flex-direction: column; }
+.top {
+  display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+  padding: 1rem clamp(1rem, 4vw, 3rem); background: #fff; border-bottom: 1px solid var(--line);
+}
+.brand { display: flex; align-items: center; gap: .75rem; color: var(--green); }
+.brand strong { display: block; font-size: 1.15rem; letter-spacing: .02em; }
+.brand span { color: var(--ink-soft); font-size: .85rem; }
+.pill { padding: .4rem .8rem; border-radius: 999px; font-size: .85rem; font-weight: 600; }
+.pill-ok { background: var(--green-soft); color: var(--green); }
+.pill-ko { background: #fde8e6; color: #9b2c1f; }
+.pill-wait { background: #eef1f0; color: var(--ink-soft); }
+main { flex: 1; width: 100%; max-width: 1100px; margin: 0 auto; padding: 2rem clamp(1rem, 4vw, 3rem); }
+h1 { font-size: clamp(1.4rem, 3vw, 2rem); margin: 0; }
+.lead { margin: .25rem 0 1.75rem; color: var(--ink-soft); font-size: 1.1rem; text-align: start; }
+.grid { display: grid; gap: 1rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); }
+.card {
+  display: flex; flex-direction: column; gap: .5rem; padding: 1.25rem; border-radius: 16px;
+  background: #fff; border: 1px solid var(--line); text-decoration: none; color: inherit; min-height: 190px;
+}
+a.card { transition: border-color .15s, box-shadow .15s, transform .15s; }
+a.card:hover, a.card:focus-visible { border-color: var(--green); box-shadow: 0 6px 20px rgba(14, 107, 85, .12); transform: translateY(-2px); outline: none; }
+.card h2 { margin: 0; font-size: 1.35rem; }
+.card .domain { font-weight: 600; color: var(--green); }
+.card .derja { color: var(--ink-soft); }
+.card p { margin: 0; color: var(--ink-soft); font-size: .92rem; line-height: 1.45; flex: 1; }
+.card .cta { align-self: flex-start; margin-top: .25rem; padding: .55rem 1rem; border-radius: 10px; background: var(--green); color: #fff; font-weight: 600; }
+.card.planned { background: var(--sand); border-style: dashed; }
+.card.planned .cta { background: transparent; color: var(--amber); padding-inline: 0; }
+footer { padding: 1rem clamp(1rem, 4vw, 3rem); color: var(--ink-soft); font-size: .85rem; border-top: 1px solid var(--line); background: #fff; }

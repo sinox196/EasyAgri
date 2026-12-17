@@ -15,7 +15,7 @@ export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
     <RequireAuth needsOrg={false}>
       <header className="flex h-16 items-center gap-3 border-b border-border bg-surface px-6">
-        <Link href="/admin" className="font-bold">StockItEasy · {t('admin.title')}</Link>
+        <Link href="/admin" className="font-bold">EasyStock · {t('admin.title')}</Link>
         <div className="ms-auto flex items-center gap-2">
           <LanguageSwitcher />
           {!!me?.organizations.length && <Button asChild size="sm" variant="outline"><Link href="/dashboard">{t('nav.dashboard')}</Link></Button>}

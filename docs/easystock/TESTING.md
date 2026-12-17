@@ -8,7 +8,7 @@
 | Sync mobile | `pnpm --filter @easy/stock-mobile test` | file offline : reconnexion, réponse perdue (pas de double application), conflits, rejets, session expirée pendant la synchro, exécution unique |
 | API (intégration) | `pnpm test:e2e` | 47 tests sur PostgreSQL réel |
 | Web (E2E) | `pnpm --filter @easy/stock-web test:e2e` | Playwright : vente POS ⇒ stock décrémenté, bascule derja/RTL enregistrée, menus selon le rôle |
-| IA | `cd services/ai && pytest` | pas de prévision sans données, saisonnalité uniquement si significative, contrat HTTP |
+| IA | `cd apps/easystock/ai && pytest` | pas de prévision sans données, saisonnalité uniquement si significative, contrat HTTP |
 
 ## Cas critiques couverts (API)
 

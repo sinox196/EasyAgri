@@ -17,15 +17,16 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_USER: stockiteasy
-          POSTGRES_PASSWORD: stockiteasy
-          POSTGRES_DB: stockiteasy_test
+          POSTGRES_USER: easy
+          POSTGRES_PASSWORD: easy
+          POSTGRES_DB: easystock_test
         ports: ['5432:5432']
         options: >-
-          --health-cmd "pg_isready -U stockiteasy" --health-interval 5s --health-timeout 3s --health-retries 20
+          --health-cmd "pg_isready -U easy" --health-interval 5s --health-timeout 3s --health-retries 20
     env:
-      DATABASE_URL_TEST: postgresql://stockiteasy:stockiteasy@localhost:5432/stockiteasy_test?schema=public
-      DATABASE_URL: postgresql://stockiteasy:stockiteasy@localhost:5432/stockiteasy_test?schema=public
+      DATABASE_URL_TEST: postgresql://easy:easy@localhost:5432/easystock_test?schema=public
+      DATABASE_URL: postgresql://easy:easy@localhost:5432/easystock_test?schema=public
+      HUB_DATABASE_URL_TEST: postgresql://easy:easy@localhost:5432/easystock_test
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v4
@@ -36,31 +37,31 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Build shared packages
+      - name: Build shared packages and EasyHub
         run: pnpm build:packages
-      - name: Prisma client
+      - name: Prisma client (EasyStock)
         run: pnpm --filter @easy/stock-api exec prisma generate
       - name: Typecheck (all workspaces)
         run: pnpm -r typecheck
-      - name: Unit tests (shared, i18n, api-client, mobile sync engine)
+      - name: Unit tests (packages, contracts, EasyHub on PostgreSQL, mobile sync engine)
         run: pnpm test
-      - name: API integration tests (PostgreSQL)
-        run: pnpm --filter @easy/stock-api test:e2e
-      - name: API build
+      - name: EasyStock integration tests (PostgreSQL, with an in-process EasyHub)
+        run: pnpm stock:test:e2e
+      - name: EasyStock API build
         run: pnpm --filter @easy/stock-api build
-      - name: Web build
+      - name: EasyStock web build
         run: pnpm --filter @easy/stock-web build
-      - name: Mobile bundle (Android, Metro)
+      - name: EasyStock mobile bundle (Android, Metro)
         run: pnpm --filter @easy/stock-mobile exec expo export --platform android --output-dir dist-check
         env:
           CI: '1'
 
   python:
-    name: AI service tests
+    name: EasyStock forecasting service tests
     runs-on: ubuntu-latest
     defaults:
       run:
-        working-directory: services/ai
+        working-directory: apps/easystock/ai
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -70,11 +71,17 @@ jobs:
       - run: python -m pytest -q
 
   docker:
-    name: Docker images
+    name: Docker images and compose file
     runs-on: ubuntu-latest
     needs: [typescript, python]
     steps:
       - uses: actions/checkout@v4
-      - run: docker build -f infra/docker/api.Dockerfile -t stockiteasy-api .
-      - run: docker build -f infra/docker/web.Dockerfile -t stockiteasy-web .
-      - run: docker build -t stockiteasy-ai services/ai
+      - run: docker build -f infra/docker/hub.Dockerfile -t easy/hub .
+      - run: docker build -f infra/docker/stock-api.Dockerfile -t easy/stock-api .
+      - run: docker build -f infra/docker/stock-web.Dockerfile -t easy/stock-web .
+      - run: docker build -t easy/stock-ai apps/easystock/ai
+      - name: Compose file is valid
+        working-directory: infra
+        run: |
+          sed -E 's/^(POSTGRES_PASSWORD|EASYSTOCK_DB_PASSWORD|EASYHUB_DB_PASSWORD|HUB_KEY_EASYSTOCK|HUB_ADMIN_KEY|EASYSTOCK_JWT_SECRET)=$/\1=ci0123456789abcdef0123456789abcdef/' .env.example > .env
+          docker compose config --quiet

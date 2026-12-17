@@ -1,4 +1,4 @@
-"""StockItEasy AI service — optional advanced forecasting used by Stock Autopilot.
+"""EasyStock AI service — optional advanced forecasting used by Stock Autopilot.
 
 The NestJS API calls POST /forecast when AI_SERVICE_URL is configured and falls
 back to its built-in statistical model otherwise.
@@ -9,7 +9,7 @@ from pydantic import BaseModel, Field
 
 from .forecast import forecast_demand, to_dict
 
-app = FastAPI(title="StockItEasy AI service", version="0.1.0")
+app = FastAPI(title="EasyStock AI service", version="0.1.0")
 
 
 class ForecastRequest(BaseModel):

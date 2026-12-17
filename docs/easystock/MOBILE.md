@@ -1,11 +1,11 @@
 # Application mobile (Android / iOS)
 
-Expo SDK 54 · React Native 0.81 · Expo Router. Code : `apps/mobile`.
+Expo SDK 54 · React Native 0.81 · Expo Router. Code : `apps/easystock/mobile`.
 
 ## Configuration
 
 ```bash
-cp apps/mobile/.env.example apps/mobile/.env
+cp apps/easystock/mobile/.env.example apps/easystock/mobile/.env
 # EXPO_PUBLIC_API_URL doit être joignable depuis l'appareil :
 #   émulateur Android : http://10.0.2.2:4000/api/v1
 #   simulateur iOS    : http://localhost:4000/api/v1
@@ -16,7 +16,7 @@ cp apps/mobile/.env.example apps/mobile/.env
 
 ```bash
 pnpm build:packages
-pnpm dev:mobile            # expo start
+pnpm stock:dev:mobile            # expo start
 ```
 
 - **Android** : `a` dans le terminal Expo (émulateur) ou Expo Go / development build sur un appareil.
@@ -26,7 +26,7 @@ pnpm dev:mobile            # expo start
 ## Builds natifs
 
 ```bash
-cd apps/mobile
+cd apps/easystock/mobile
 npx expo prebuild                 # génère android/ et ios/ (non versionnés)
 npx expo run:android              # ou run:ios
 # Distribution : EAS Build (eas build -p android|ios) — compte Expo requis, non configuré ici.

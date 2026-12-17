@@ -22,7 +22,7 @@ export function configureApp(app: INestApplication) {
 
 export function setupSwagger(app: INestApplication) {
   const config = new DocumentBuilder()
-    .setTitle('StockItEasy API')
+    .setTitle('EasyStock API')
     .setDescription(
       'REST API v1. Authenticate with a bearer access token; tenant routes require the X-Organization-Id header. ' +
         'Errors return { statusCode, code, message, details } where code is a stable key (see errors.* in @easy/i18n). ' +

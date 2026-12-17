@@ -10,13 +10,13 @@
 
 ```bash
 pnpm install                              # node-linker=hoisted (requis par Metro)
-cp apps/api/.env.example apps/api/.env    # éditer JWT_ACCESS_SECRET (≥ 32 caractères)
+cp apps/easystock/api/.env.example apps/easystock/api/.env    # éditer JWT_ACCESS_SECRET (≥ 32 caractères)
 docker compose up -d postgres redis
 pnpm build:packages                       # shared, i18n, design-tokens, api-client
 pnpm --filter @easy/stock-api exec prisma migrate deploy
-SEED_DEMO_PASSWORD='MonMotDePasseLocal1' pnpm db:seed
-pnpm dev:api                              # API : http://localhost:4000 — Swagger : /api/docs
-pnpm dev:web                              # Web : http://localhost:3000
+SEED_DEMO_PASSWORD='MonMotDePasseLocal1' pnpm stock:db:seed
+pnpm stock:dev:api                              # API : http://localhost:4000 — Swagger : /api/docs
+pnpm stock:dev:web                              # Web : http://localhost:3000
 ```
 
 Le web parle à l'API via sa route proxy `/api/v1/*` (variable `API_URL`, défaut `http://localhost:4000`).
@@ -24,9 +24,9 @@ Le web parle à l'API via sa route proxy `/api/v1/*` (variable `API_URL`, défau
 ### Service de prévision (optionnel)
 
 ```bash
-cd services/ai && python -m venv .venv && . .venv/bin/activate
+cd apps/easystock/ai && python -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt && uvicorn app.main:app --port 8000
-# puis dans apps/api/.env : AI_SERVICE_URL=http://localhost:8000
+# puis dans apps/easystock/api/.env : AI_SERVICE_URL=http://localhost:8000
 ```
 
 Sans ce service, Stock Autopilot utilise le modèle statistique intégré.
@@ -37,7 +37,7 @@ Sans `SMTP_HOST`, les e-mails (vérification, réinitialisation, invitation) son
 
 ### Seed et données de démonstration
 
-- `pnpm db:seed` crée 4 comptes `*@demo.stockiteasy.local` et une supérette de démo avec 45 jours d'historique généré **via le vrai moteur de stock** (coûts, mouvements, ventes cohérents). Le seed refuse de s'exécuter si `NODE_ENV=production` (sauf `ALLOW_DEMO_SEED=true`).
+- `pnpm stock:db:seed` crée 4 comptes `*@demo.stockiteasy.local` et une supérette de démo avec 45 jours d'historique généré **via le vrai moteur de stock** (coûts, mouvements, ventes cohérents). Le seed refuse de s'exécuter si `NODE_ENV=production` (sauf `ALLOW_DEMO_SEED=true`).
 - À l'onboarding, la case « données de démonstration » crée le même jeu pour une nouvelle entreprise. Toutes ces données portent `isDemo` et un badge dans l'interface.
 
 ## Commandes utiles

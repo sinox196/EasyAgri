@@ -61,7 +61,7 @@ export default function LandingPage() {
             <LanguageSwitcher className="mt-6 sm:hidden" />
           </div>
           <div className="flex justify-center">
-            <Image src="/logo.png" alt="StockItEasy" width={420} height={300} className="rounded-3xl bg-white/95 p-6 shadow-2xl" priority />
+            <Image src="/logo.png" alt="EasyStock" width={420} height={300} className="rounded-3xl bg-white/95 p-6 shadow-2xl" priority />
           </div>
         </div>
       </section>

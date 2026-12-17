@@ -1,0 +1,84 @@
+# Intégration entre logiciels — contrats et EasyHub
+
+Source de vérité : `packages/contracts/src/topics.ts`. Ce document l'explique ; en cas d'écart, le code fait foi.
+
+## Enveloppe commune
+
+| Champ | Rôle |
+|---|---|
+| `eventId` | UUID choisi par le producteur (= id de sa ligne outbox). Renvoyer ne duplique jamais. |
+| `topic`, `version` | sujet du catalogue et version de son payload |
+| `source` | logiciel producteur (doit correspondre à la clé utilisée) |
+| `companyId` | société, ex. `zina-fresh` (identique dans toute la suite) |
+| `siteId` | site physique si utile |
+| `subject` | clé métier stable : `movement:<uuid>`, `invoice:F-86`, `lot:R04` |
+| `correlationId` | chaîne d'opérations (lot, commande, période de paie) |
+| `actor` | identifiant opaque de l'auteur (jamais un nom) |
+| `occurredAt` | date effective de l'opération |
+| `payload` | contenu, validé par le schéma du sujet |
+
+Montants et quantités : **texte décimal** (`"3600.000"`, `"0.120000"`), jamais de flottant. Devise ISO (`TND`, `EUR`).
+
+## Catalogue
+
+| Sujet | Producteur | Consommateurs | Sensibilité | Statut |
+|---|---|---|---|---|
+| `stock.movement.posted` | EasyStock | EasyCompta, EasyAgri, EasyBI | normal | **live** |
+| `rh.employee.upserted` | EasyRH | EasyPaie, EasyAgri | restricted | planned |
+| `agri.harvest.lot.received` | EasyAgri | EasyStock, EasyBI | normal | planned |
+| `agri.lot.status_changed` | EasyAgri | EasyStock, EasyBI | normal | planned |
+| `agri.work.validated` | EasyAgri | EasyPaie | restricted | planned |
+| `agri.invoice.issued` | EasyAgri | EasyCompta, EasyBI | normal | planned |
+| `paie.period.approved` | EasyPaie | EasyCompta, EasyAgri, EasyBI | normal (totaux) | planned |
+| `compta.document.status` | EasyCompta | EasyStock, EasyAgri, EasyPaie, EasyBI | normal | planned |
+| `compta.payment.matched` | EasyCompta | EasyAgri, EasyBI | normal | planned |
+
+Changer un payload = **nouvelle version** du sujet (le hub refuse une version inconnue), les deux
+versions coexistant le temps que les consommateurs suivent.
+
+## Côté producteur : la table outbox
+
+```
+transaction métier ─┬─ écrit l'opération (ex. mouvement de stock)
+                    └─ écrit l'événement dans outbox_events     ← même COMMIT / ROLLBACK
+relais (toutes les 5 s) ── POST /v1/events ── accepted / duplicate → PUBLISHED
+                                           ── rejected / conflict  → FAILED (motif, traité par une personne)
+                                           ── hub injoignable      → PENDING, nouvel essai 5 s, 10 s, 20 s… ≤ 10 min
+```
+
+Le payload est validé **avant** l'écriture : un écart de contrat ne bloque jamais l'opération métier,
+il apparaît en `FAILED` dans `GET /api/v1/suite/status`.
+Implémentation de référence : `apps/easystock/api/src/modules/suite/`.
+
+## Côté consommateur : lire, appliquer, accuser
+
+```ts
+const hub = new HubClient({ baseUrl: process.env.HUB_URL!, apiKey: process.env.HUB_API_KEY! });
+const { events, cursor } = await hub.pull({ limit: 200 });   // reprend au curseur enregistré
+await db.$transaction(async (tx) => {
+  for (const e of events) {
+    // table inbox (eventId unique) : un événement n'est appliqué qu'une fois, même après un crash
+    if (await alreadyApplied(tx, e.eventId)) continue;
+    await apply(tx, e);
+    await markApplied(tx, e.eventId);
+  }
+});
+await hub.ack(cursor);                                       // seulement après le COMMIT
+```
+
+## API du hub
+
+| Route | Clé | Usage |
+|---|---|---|
+| `GET /health` | — | santé (utilisée par le portail via `/etat/hub`) |
+| `GET /v1/topics` | logiciel | catalogue et sujets reçus par l'appelant |
+| `POST /v1/events` | logiciel | publication par lot (≤ 500) |
+| `GET /v1/events?after=&limit=` | logiciel | lecture des sujets destinés à l'appelant |
+| `POST /v1/ack` | logiciel | avance le curseur (jamais en arrière, jamais au-delà du dernier événement) |
+| `GET /v1/status` | exploitation | retard et plus ancien message en attente par logiciel |
+
+Essai rapide sur le serveur :
+
+```bash
+docker compose exec hub node -e "fetch('http://localhost:4100/v1/status',{headers:{authorization:'Bearer '+process.env.HUB_ADMIN_KEY}}).then(r=>r.json()).then(j=>console.log(JSON.stringify(j,null,2)))"
+```

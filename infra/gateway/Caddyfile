@@ -1,0 +1,39 @@
+# Passerelle locale de l'Easy Suite (réseau de l'entreprise uniquement).
+#   :80    portail — page d'accueil avec un bouton par logiciel
+#   :8101  EasyStock (interface web + API /api/v1 pour l'application mobile)
+#   :8102… les logiciels suivants, au fil de leur mise en service
+#
+# HTTP sur le réseau local par défaut. Pour chiffrer (recommandé dès que le Wi-Fi est
+# partagé) : remplacer « :80 » par « https://zina.local », ajouter « tls internal » dans
+# chaque bloc, puis installer le certificat racine de Caddy sur les postes (voir
+# docs/DEPLOIEMENT_LOCAL.md).
+{
+	auto_https off
+	admin off
+}
+
+:80 {
+	encode gzip
+	# Voyant « liaison » du portail : santé d'EasyHub, sans exposer le hub lui-même.
+	handle /etat/hub {
+		rewrite * /health
+		reverse_proxy hub:4100
+	}
+	handle {
+		root * /srv/portal
+		file_server
+	}
+}
+
+:8101 {
+	encode gzip
+	@accueil path /
+	redir @accueil /dashboard 302
+	reverse_proxy stock-web:3000
+}
+
+# :8102 { reverse_proxy agri-web:3000 }    # EasyAgri
+# :8103 { reverse_proxy compta-web:3000 }  # EasyCompta
+# :8104 { reverse_proxy paie-web:3000 }    # EasyPaie
+# :8105 { reverse_proxy rh-web:3000 }      # EasyRH
+# :8106 { reverse_proxy bi-web:3000 }      # EasyBI

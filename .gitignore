@@ -13,13 +13,17 @@ __pycache__/
 .pytest_cache/
 *.log
 .DS_Store
-apps/mobile/ios/
-apps/mobile/android/
+apps/easystock/mobile/ios/
+apps/easystock/mobile/android/
 uploads/
 next-env.d.ts
-apps/web/test-results/
-apps/web/playwright-report/
-apps/mobile/dist-check/
-apps/mobile/expo-env.d.ts
+apps/easystock/web/test-results/
+apps/easystock/web/playwright-report/
+apps/easystock/mobile/dist-check/
+apps/easystock/mobile/expo-env.d.ts
 .sandbox-ca.crt
 dump.rdb
+
+# Easy Suite — serveur local
+infra/.env
+infra/backups/

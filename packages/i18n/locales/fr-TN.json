@@ -1,6 +1,6 @@
 {
   "app": {
-    "name": "StockItEasy",
+    "name": "EasyStock",
     "tagline": "Gérez votre stock, anticipez vos besoins, préservez votre trésorerie.",
     "demoBadge": "Données de démonstration"
   },
@@ -781,7 +781,7 @@
   },
   "landing": {
     "heroTitle": "Votre stock, vos ventes et votre caisse dans une seule interface.",
-    "heroSubtitle": "StockItEasy ne se contente pas de gérer votre stock : il vous aide à anticiper vos besoins, préserver votre trésorerie et prendre de meilleures décisions commerciales.",
+    "heroSubtitle": "EasyStock ne se contente pas de gérer votre stock : il vous aide à anticiper vos besoins, préserver votre trésorerie et prendre de meilleures décisions commerciales.",
     "ctaStart": "Commencer",
     "ctaLogin": "Se connecter",
     "featuresTitle": "Tout ce qu'il faut pour piloter votre stock",
@@ -809,7 +809,7 @@
     "faq3a": "Les comptages et ajustements mobiles sont enregistrés localement puis synchronisés, avec détection des conflits.",
     "contactTitle": "Contact",
     "contactText": "Une question, une démo ? Écrivez-nous.",
-    "footer": "© {year} StockItEasy. Tous droits réservés.",
+    "footer": "© {year} EasyStock. Tous droits réservés.",
     "navFeatures": "Fonctionnalités"
   },
   "errors": {
@@ -867,12 +867,12 @@
     "sameWarehouse": "Choisissez un dépôt différent"
   },
   "emails": {
-    "verifySubject": "Vérifiez votre adresse e-mail — StockItEasy",
+    "verifySubject": "Vérifiez votre adresse e-mail — EasyStock",
     "verifyBody": "Bonjour {name},\n\nConfirmez votre adresse e-mail en ouvrant ce lien :\n{link}\n\nCe lien expire dans 24 heures.",
-    "resetSubject": "Réinitialisation de votre mot de passe — StockItEasy",
+    "resetSubject": "Réinitialisation de votre mot de passe — EasyStock",
     "resetBody": "Bonjour {name},\n\nPour choisir un nouveau mot de passe, ouvrez ce lien :\n{link}\n\nCe lien expire dans 1 heure. Si vous n'êtes pas à l'origine de cette demande, ignorez ce message.",
-    "inviteSubject": "{inviter} vous invite sur StockItEasy",
-    "inviteBody": "Bonjour,\n\n{inviter} vous invite à rejoindre {organization} sur StockItEasy.\nAcceptez l'invitation :\n{link}\n\nCe lien expire dans 7 jours."
+    "inviteSubject": "{inviter} vous invite sur EasyStock",
+    "inviteBody": "Bonjour,\n\n{inviter} vous invite à rejoindre {organization} sur EasyStock.\nAcceptez l'invitation :\n{link}\n\nCe lien expire dans 7 jours."
   },
   "admin": {
     "title": "Console Super Admin",

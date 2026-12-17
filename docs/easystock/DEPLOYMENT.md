@@ -6,13 +6,13 @@
 |---|---|---|---|
 | API | `infra/docker/api.Dockerfile` | 4000 | applique `prisma migrate deploy` au démarrage puis lance Nest |
 | Web | `infra/docker/web.Dockerfile` | 3000 | Next.js standalone ; `API_URL` lu à l'exécution par la route proxy |
-| IA | `services/ai/Dockerfile` | 8000 | optionnel |
+| IA | `apps/easystock/ai/Dockerfile` | 8000 | optionnel |
 
 `docker compose up --build` lance l'ensemble (PostgreSQL, Redis, IA, API, web). Pour la production, utiliser des services managés (PostgreSQL avec sauvegardes, Redis) et un reverse proxy TLS.
 
 ## Variables d'environnement (API)
 
-Voir `apps/api/.env.example` (documenté, sans secrets). Obligatoires en production : `DATABASE_URL`, `JWT_ACCESS_SECRET` (le démarrage échoue avec la valeur de développement), `WEB_URL`, `CORS_ORIGINS`, `COOKIE_SECURE=true` derrière HTTPS. Recommandé : `REDIS_URL` (tâches nocturnes Stock Autopilot, purge d'idempotence), SMTP.
+Voir `apps/easystock/api/.env.example` (documenté, sans secrets). Obligatoires en production : `DATABASE_URL`, `JWT_ACCESS_SECRET` (le démarrage échoue avec la valeur de développement), `WEB_URL`, `CORS_ORIGINS`, `COOKIE_SECURE=true` derrière HTTPS. Recommandé : `REDIS_URL` (tâches nocturnes Stock Autopilot, purge d'idempotence), SMTP.
 
 ## Environnements
 
@@ -22,7 +22,7 @@ Voir `apps/api/.env.example` (documenté, sans secrets). Obligatoires en product
 
 ## Base de données
 
-- Migrations Prisma versionnées (`apps/api/prisma/migrations`), appliquées par `migrate deploy` (avant le démarrage de la nouvelle version).
+- Migrations Prisma versionnées (`apps/easystock/api/prisma/migrations`), appliquées par `migrate deploy` (avant le démarrage de la nouvelle version).
 - Contraintes CHECK et trigger « journal append-only » dans la migration `constraints`.
 - **Sauvegardes** : dump quotidien + rétention, exemple :
   ```bash

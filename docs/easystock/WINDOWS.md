@@ -49,10 +49,10 @@ Enregistrer, fermer, puis :
 pnpm build:packages
 pnpm --filter @easy/stock-api exec prisma migrate deploy
 $env:SEED_DEMO_PASSWORD = "MonMotDePasse2026"
-pnpm db:seed
+pnpm stock:db:seed
 ```
 
-(Avec **cmd** au lieu de PowerShell : `set SEED_DEMO_PASSWORD=MonMotDePasse2026` puis `pnpm db:seed`.)
+(Avec **cmd** au lieu de PowerShell : `set SEED_DEMO_PASSWORD=MonMotDePasse2026` puis `pnpm stock:db:seed`.)
 
 ## 4. Lancer l'application
 
@@ -60,12 +60,12 @@ Ouvrir **deux** fenêtres PowerShell dans le dossier `StockItEasy` :
 
 ```powershell
 # fenêtre 1 — API (http://localhost:4000/api/docs)
-pnpm dev:api
+pnpm stock:dev:api
 ```
 
 ```powershell
 # fenêtre 2 — site web
-pnpm dev:web
+pnpm stock:dev:web
 ```
 
 Ouvrir <http://localhost:3000> et se connecter avec `owner@demo.stockiteasy.local` et le mot de passe choisi à l'étape 3.
@@ -75,7 +75,7 @@ Ouvrir <http://localhost:3000> et se connecter avec `owner@demo.stockiteasy.loca
 ```powershell
 copy apps\mobile\.env.example apps\mobile\.env
 notepad apps\mobile\.env    # EXPO_PUBLIC_API_URL=http://<IP-de-ton-PC>:4000/api/v1
-pnpm dev:mobile
+pnpm stock:dev:mobile
 ```
 
 Trouver l'IP du PC avec `ipconfig` (ligne « Adresse IPv4 »). Le téléphone doit être sur le même Wi-Fi. Voir [MOBILE.md](MOBILE.md).

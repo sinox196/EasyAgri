@@ -1,5 +1,5 @@
 /**
- * Response shapes of the StockItEasy API v1. Decimal values are strings
+ * Response shapes of the EasyStock API v1. Decimal values are strings
  * (money: 3 decimals, quantities: up to 3 decimals) — never parse them into
  * floats for business calculations; use @easy/shared helpers.
  */

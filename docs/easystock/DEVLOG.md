@@ -24,10 +24,10 @@
 - `packages/shared` : 21 tests (vitest)
 - `packages/i18n` : 13 tests
 - `packages/api-client` : 4 tests
-- `apps/mobile` (SyncEngine) : 6 tests
-- `apps/api` intégration PostgreSQL : 47 tests (jest + supertest)
-- `apps/web` Playwright : 3 tests E2E (POS, RTL, rôles)
-- `services/ai` : 5 tests (pytest)
+- `apps/easystock/mobile` (SyncEngine) : 6 tests
+- `apps/easystock/api` intégration PostgreSQL : 47 tests (jest + supertest)
+- `apps/easystock/web` Playwright : 3 tests E2E (POS, RTL, rôles)
+- `apps/easystock/ai` : 5 tests (pytest)
 - Typecheck : API, web, mobile, packages
 - Builds : API (nest), web (next), bundle Android Expo, images Docker API/web (+ démarrage, migrations, santé)
 - Vérification visuelle (captures Playwright) : tableau de bord, POS, produits, Autopilot, Trésorerie, utilisateurs, versions FR et derja/RTL
