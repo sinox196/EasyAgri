@@ -1,0 +1,28 @@
+{
+  "name": "@easy/hub",
+  "version": "0.1.0",
+  "private": true,
+  "description": "EasyHub \u2014 bus d'\u00e9v\u00e9nements local qui relie les logiciels de l'Easy Suite.",
+  "main": "dist/index.js",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsx watch src/server.ts",
+    "start": "node dist/server.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@easy/contracts": "workspace:*",
+    "fastify": "5.6.1",
+    "pg": "8.16.3"
+  },
+  "devDependencies": {
+    "@types/node": "22.18.8",
+    "@types/pg": "8.15.5",
+    "tsx": "4.20.6",
+    "typescript": "5.9.3",
+    "vitest": "3.2.7"
+  },
+  "types": "dist/index.d.ts"
+}

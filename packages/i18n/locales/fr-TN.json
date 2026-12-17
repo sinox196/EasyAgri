@@ -195,6 +195,7 @@
     "COSMETICS": "Cosmétique / parapharmacie",
     "ECOMMERCE": "E-commerce",
     "MULTI_STORE": "Multi-magasins / entrepôts",
+    "AGRICULTURE": "Agriculture / station de conditionnement",
     "OTHER": "Autre"
   },
   "plans": {
@@ -846,7 +847,8 @@
     "HAS_HISTORY": "Cet élément possède un historique : archivez-le plutôt que de le supprimer.",
     "WAREHOUSE_INACTIVE": "Ce dépôt est désactivé.",
     "SAME_WAREHOUSE": "Le dépôt de départ et d'arrivée doivent être différents.",
-    "UNIT_CONVERSION": "Conversion d'unité impossible."
+    "UNIT_CONVERSION": "Conversion d'unité impossible.",
+    "SIGNUP_DISABLED": "Les comptes sont créés sur invitation. Demandez à l'administrateur de vous inviter."
   },
   "validation": {
     "required": "Champ obligatoire",

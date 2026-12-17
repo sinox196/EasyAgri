@@ -3,6 +3,7 @@ import { MovementType, Prisma } from '@prisma/client';
 import { COST_SCALE, d, Decimal, roundMoney, weightedAverageCost } from '@easy/shared';
 import { AppError } from '../../common/errors';
 import { Tx } from '../../prisma/prisma.service';
+import { enqueueSuiteEvent } from '../suite/outbox';
 
 /**
  * Single entry point for every stock change.
@@ -18,6 +19,8 @@ import { Tx } from '../../prisma/prisma.service';
  * - Maintains valuation: moving weighted average on the product, plus FIFO cost
  *   layers per warehouse (used for COGS when the organization is set to FIFO).
  * - Maintains lots for lot-tracked products and consumes them FEFO.
+ * - Records a `stock.movement.posted` event per movement in the outbox (same transaction),
+ *   which the Easy Suite hub relays to EasyCompta, EasyAgri and EasyBI.
  */
 
 const INBOUND_TYPES: MovementType[] = ['OPENING', 'RECEIPT', 'ADJUSTMENT_IN', 'TRANSFER_IN', 'CUSTOMER_RETURN', 'SALE_REVERSAL'];
@@ -63,6 +66,7 @@ interface LockedProduct {
   name: string;
   sku: string;
   averageCost: Prisma.Decimal;
+  baseUnit: string;
   tracking: 'NONE' | 'LOT' | 'SERIAL';
   hasExpiry: boolean;
   minStock: Prisma.Decimal;
@@ -79,6 +83,14 @@ interface LockedBalance {
 interface OrgSettings {
   allowNegativeStock: boolean;
   valuationMethod: 'WEIGHTED_AVERAGE' | 'FIFO';
+  currency: string;
+}
+
+interface LotPortion {
+  lotId: string | null;
+  quantity: Decimal;
+  lotNumber: string | null;
+  expiryDate: Date | null;
 }
 
 @Injectable()
@@ -86,14 +98,14 @@ export class InventoryEngine {
   async orgSettings(tx: Tx, organizationId: string): Promise<OrgSettings> {
     const org = await tx.organization.findUniqueOrThrow({
       where: { id: organizationId },
-      select: { allowNegativeStock: true, valuationMethod: true },
+      select: { allowNegativeStock: true, valuationMethod: true, currency: true },
     });
     return org;
   }
 
   async lockProduct(tx: Tx, organizationId: string, productId: string): Promise<LockedProduct> {
     const rows = await tx.$queryRaw<LockedProduct[]>`
-      SELECT id, name, sku, "averageCost", tracking::text AS tracking, "hasExpiry", "minStock", status::text AS status
+      SELECT id, name, sku, "averageCost", "baseUnit", tracking::text AS tracking, "hasExpiry", "minStock", status::text AS status
       FROM products WHERE id = ${productId}::uuid AND "organizationId" = ${organizationId}::uuid FOR UPDATE`;
     if (!rows[0]) throw AppError.notFound({ productId });
     return rows[0];
@@ -230,6 +242,16 @@ export class InventoryEngine {
         select: { id: true },
       });
       movementIds.push(m.id);
+      await this.emitMovement(tx, req, product, org.currency, {
+        movementId: m.id,
+        quantity: inbound ? portion.quantity : portion.quantity.negated(),
+        unitCost,
+        totalCost: inbound ? portionCost : portionCost.negated(),
+        balanceAfter: running,
+        lotNumber: portion.lotNumber,
+        expiryDate: portion.expiryDate,
+        occurredAt,
+      });
     }
 
     const availableAfter = newOnHand.minus(newReserved).minus(d(balance.quantityBlocked));
@@ -272,8 +294,8 @@ export class InventoryEngine {
     product: LockedProduct,
     qty: Decimal,
     inbound: boolean,
-  ): Promise<{ lotId: string | null; quantity: Decimal }[]> {
-    if (product.tracking !== 'LOT') return [{ lotId: null, quantity: qty }];
+  ): Promise<LotPortion[]> {
+    if (product.tracking !== 'LOT') return [{ lotId: null, quantity: qty, lotNumber: null, expiryDate: null }];
     if (inbound) {
       const lotNumber = req.lotNumber?.trim() || (req.type === 'TRANSFER_IN' || req.type === 'CUSTOMER_RETURN' || req.type === 'SALE_REVERSAL' ? 'UNSPECIFIED' : '');
       if (!lotNumber) throw new AppError('LOT_REQUIRED', 400, { productId: product.id });
@@ -292,23 +314,23 @@ export class InventoryEngine {
         },
         update: { quantity: { increment: qty.toFixed(3) }, ...(req.expiryDate ? { expiryDate: req.expiryDate } : {}) },
       });
-      return [{ lotId: lot.id, quantity: qty }];
+      return [{ lotId: lot.id, quantity: qty, lotNumber: lot.lotNumber, expiryDate: lot.expiryDate }];
     }
-    const lots = await tx.$queryRaw<{ id: string; quantity: Prisma.Decimal; lotNumber: string }[]>`
-      SELECT id, quantity, "lotNumber" FROM inventory_lots
+    const lots = await tx.$queryRaw<{ id: string; quantity: Prisma.Decimal; lotNumber: string; expiryDate: Date | null }[]>`
+      SELECT id, quantity, "lotNumber", "expiryDate" FROM inventory_lots
       WHERE "productId" = ${req.productId}::uuid AND "warehouseId" = ${req.warehouseId}::uuid AND quantity > 0
       ORDER BY "expiryDate" ASC NULLS LAST, "receivedAt" ASC FOR UPDATE`;
     if (req.lotNumber) lots.sort((a, b) => Number(b.lotNumber === req.lotNumber) - Number(a.lotNumber === req.lotNumber));
-    const portions: { lotId: string | null; quantity: Decimal }[] = [];
+    const portions: LotPortion[] = [];
     let remaining = qty;
     for (const lot of lots) {
       if (remaining.lte(0)) break;
       const take = Decimal.min(remaining, d(lot.quantity));
       await tx.inventoryLot.update({ where: { id: lot.id }, data: { quantity: d(lot.quantity).minus(take).toFixed(3) } });
-      portions.push({ lotId: lot.id, quantity: take });
+      portions.push({ lotId: lot.id, quantity: take, lotNumber: lot.lotNumber, expiryDate: lot.expiryDate });
       remaining = remaining.minus(take);
     }
-    if (remaining.gt(0)) portions.push({ lotId: null, quantity: remaining });
+    if (remaining.gt(0)) portions.push({ lotId: null, quantity: remaining, lotNumber: null, expiryDate: null });
     return portions;
   }
 
@@ -348,6 +370,17 @@ export class InventoryEngine {
       },
       select: { id: true },
     });
+    const org = await this.orgSettings(tx, req.organizationId);
+    await this.emitMovement(tx, req, product, org.currency, {
+      movementId: m.id,
+      quantity: req.type === 'BLOCK' ? qty.negated() : qty,
+      unitCost: d(product.averageCost),
+      totalCost: new Decimal(0),
+      balanceAfter: d(balance.quantityOnHand),
+      lotNumber: req.lotNumber ?? null,
+      expiryDate: null,
+      occurredAt: req.occurredAt ?? new Date(),
+    });
     const availableAfter = d(balance.quantityOnHand).minus(d(balance.quantityReserved)).minus(newBlocked);
     await this.stockAlerts(tx, req, product, availableBefore, availableAfter);
     return {
@@ -358,6 +391,54 @@ export class InventoryEngine {
       balanceAfter: d(balance.quantityOnHand),
       availableAfter,
     };
+  }
+
+  /** Outbox event for one movement row (contract: `stock.movement.posted` v1 in @easy/contracts). */
+  private async emitMovement(
+    tx: Tx,
+    req: MovementRequest,
+    product: LockedProduct,
+    currency: string,
+    m: {
+      movementId: string;
+      quantity: Decimal;
+      unitCost: Decimal;
+      totalCost: Decimal;
+      balanceAfter: Decimal;
+      lotNumber: string | null;
+      expiryDate: Date | null;
+      occurredAt: Date;
+    },
+  ) {
+    const warehouse = await tx.warehouse.findUniqueOrThrow({ where: { id: req.warehouseId }, select: { code: true } });
+    await enqueueSuiteEvent(tx, {
+      organizationId: req.organizationId,
+      topic: 'stock.movement.posted',
+      version: 1,
+      subject: `movement:${m.movementId}`,
+      actorId: req.userId ?? null,
+      occurredAt: m.occurredAt,
+      payload: {
+        movementId: m.movementId,
+        type: req.type,
+        productId: product.id,
+        sku: product.sku,
+        productName: product.name,
+        unit: product.baseUnit,
+        warehouseId: req.warehouseId,
+        warehouseCode: warehouse.code,
+        quantity: m.quantity.toFixed(3),
+        unitCost: m.unitCost.toFixed(COST_SCALE),
+        totalCost: m.totalCost.toFixed(3),
+        currency,
+        balanceAfter: m.balanceAfter.toFixed(3),
+        lotNumber: m.lotNumber,
+        expiryDate: m.expiryDate ? m.expiryDate.toISOString().slice(0, 10) : null,
+        referenceType: req.referenceType ?? null,
+        referenceId: req.referenceId ?? null,
+        reason: req.reason ?? null,
+      },
+    });
   }
 
   /** Reserve / release available stock (orders awaiting delivery). */

@@ -42,6 +42,8 @@ export class AuthService {
   }
 
   async register(input: RegisterInput, meta: RequestMeta) {
+    // On the company's local server, people join by invitation from an administrator.
+    if (!env().PUBLIC_SIGNUP) throw new AppError('SIGNUP_DISABLED', 403);
     const existing = await this.prisma.user.findUnique({ where: { email: input.email } });
     if (existing) throw AppError.conflict('EMAIL_TAKEN');
     const user = await this.prisma.user.create({

@@ -20,11 +20,22 @@ const envSchema = z.object({
   SMTP_PORT: z.coerce.number().optional(),
   SMTP_USER: z.string().optional(),
   SMTP_PASSWORD: z.string().optional(),
-  MAIL_FROM: z.string().default('StockItEasy <no-reply@stockiteasy.local>'),
+  MAIL_FROM: z.string().default('EasyStock <no-reply@easystock.local>'),
   AI_SERVICE_URL: z.string().url().optional(),
   RATE_LIMIT_PER_MINUTE: z.coerce.number().default(300),
   AUTH_RATE_LIMIT_PER_MINUTE: z.coerce.number().default(20),
   LOG_LEVEL: z.enum(['debug', 'info', 'warn', 'error']).default('info'),
+  // --- Easy Suite ---
+  /** false on the company's local server: accounts are created by invitation only. */
+  PUBLIC_SIGNUP: z
+    .string()
+    .optional()
+    .transform((v) => v !== 'false'),
+  /** EasyHub address on the local network. Without it, events wait in the outbox. */
+  HUB_URL: z.string().url().optional(),
+  /** EasyStock's own key, as declared in the hub's HUB_KEYS. */
+  HUB_API_KEY: z.string().min(24).optional(),
+  HUB_RELAY_INTERVAL_MS: z.coerce.number().int().min(500).default(5000),
 });
 
 export type Env = z.infer<typeof envSchema>;

@@ -1,0 +1,23 @@
+{
+  "name": "@easy/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Contrats d'échange de l'Easy Suite : enveloppe d'événement, catalogue des sujets, droits et client du hub.",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "lint": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "zod": "4.1.13"
+  },
+  "devDependencies": {
+    "@types/node": "22.18.8",
+    "typescript": "5.9.3",
+    "vitest": "3.2.7"
+  }
+}

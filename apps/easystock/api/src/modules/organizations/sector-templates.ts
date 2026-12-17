@@ -65,6 +65,18 @@ export const SECTOR_TEMPLATES: Record<Sector, { categories: L[]; defaultUnit: st
       { 'fr-TN': 'Nouveautés', en: 'New arrivals', 'ar-TN': 'جديد' },
     ],
   },
+  AGRICULTURE: {
+    // Exploitation sous serre + station de conditionnement (ex. tomate cerise export).
+    defaultUnit: 'kg',
+    categories: [
+      { 'fr-TN': 'Intrants — engrais', en: 'Inputs — fertilisers', 'ar-TN': 'أسمدة' },
+      { 'fr-TN': 'Intrants — phytosanitaires', en: 'Inputs — crop protection', 'ar-TN': 'أدوية فلاحية' },
+      { 'fr-TN': 'Semences & plants', en: 'Seeds & plants', 'ar-TN': 'زريعة و شتلات' },
+      { 'fr-TN': 'Emballages', en: 'Packaging', 'ar-TN': 'تعليب' },
+      { 'fr-TN': 'Produits frais', en: 'Fresh produce', 'ar-TN': 'منتوج طازج' },
+      { 'fr-TN': 'Fournitures & pièces', en: 'Supplies & spare parts', 'ar-TN': 'لوازم و قطع غيار' },
+    ],
+  },
   MULTI_STORE: {
     defaultUnit: 'pc',
     categories: [{ 'fr-TN': 'Général', en: 'General', 'ar-TN': 'عام' }],

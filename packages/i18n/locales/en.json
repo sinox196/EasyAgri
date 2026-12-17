@@ -195,6 +195,7 @@
     "COSMETICS": "Cosmetics / parapharmacy",
     "ECOMMERCE": "E-commerce",
     "MULTI_STORE": "Multi-store / warehouses",
+    "AGRICULTURE": "Agriculture / packing station",
     "OTHER": "Other"
   },
   "plans": {
@@ -846,7 +847,8 @@
     "HAS_HISTORY": "This item has history: archive it instead of deleting it.",
     "WAREHOUSE_INACTIVE": "This warehouse is disabled.",
     "SAME_WAREHOUSE": "Source and destination warehouses must differ.",
-    "UNIT_CONVERSION": "Unit conversion not possible."
+    "UNIT_CONVERSION": "Unit conversion not possible.",
+    "SIGNUP_DISABLED": "Accounts are created by invitation. Ask your administrator to invite you."
   },
   "validation": {
     "required": "Required field",

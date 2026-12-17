@@ -29,6 +29,7 @@ enum Sector {
   COSMETICS
   ECOMMERCE
   MULTI_STORE
+  AGRICULTURE
   OTHER
 }
 
@@ -1129,4 +1130,35 @@ model SyncOperation {
   @@unique([organizationId, clientOpId])
   @@index([organizationId, deviceId])
   @@map("sync_operations")
+}
+
+enum OutboxStatus {
+  PENDING
+  PUBLISHED
+  /// Refused by the hub (contract violation or conflict): needs a person, never retried automatically.
+  FAILED
+}
+
+/// Transactional outbox for the Easy Suite hub. Written in the same transaction as the
+/// business change it describes, then relayed by HubRelayService. `id` is the event id.
+model OutboxEvent {
+  id             String       @id @default(uuid()) @db.Uuid
+  organizationId String       @db.Uuid
+  topic          String
+  version        Int
+  subject        String
+  payload        Json
+  actorId        String?      @db.Uuid
+  occurredAt     DateTime     @db.Timestamptz(3)
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+  status         OutboxStatus @default(PENDING)
+  attempts       Int          @default(0)
+  nextAttemptAt  DateTime     @default(now()) @db.Timestamptz(3)
+  lastError      String?
+  publishedAt    DateTime?    @db.Timestamptz(3)
+  hubSeq         BigInt?
+
+  @@index([status, nextAttemptAt, createdAt])
+  @@index([organizationId, createdAt])
+  @@map("outbox_events")
 }

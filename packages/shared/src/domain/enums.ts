@@ -18,6 +18,7 @@ export const SECTORS = [
   'COSMETICS',
   'ECOMMERCE',
   'MULTI_STORE',
+  'AGRICULTURE',
   'OTHER',
 ] as const;
 export type Sector = (typeof SECTORS)[number];
