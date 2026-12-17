@@ -42,6 +42,9 @@ export default function EmployeesPage() {
   const q = useQuery({ queryKey: ['employees', params.toString()], queryFn: () => api<Page<EmployeeRow>>(`/employees?${params}`), placeholderData: keepPreviousData });
   const teams = useQuery({ queryKey: ['teams'], queryFn: () => api<Team[]>('/teams'), enabled: can('org.read') });
   const today = todayIso();
+  const soon = new Date(Date.parse(today) + 30 * 86_400_000).toISOString().slice(0, 10);
+  const expiryClass = (d: string | null) =>
+    !d ? 'text-muted-foreground' : d < today ? 'font-semibold text-danger' : d <= soon ? 'font-semibold text-amber-700 dark:text-warning' : 'text-muted-foreground';
 
   return (
     <>
@@ -123,7 +126,7 @@ export default function EmployeesPage() {
                           '—'
                         )}
                       </Td>
-                      <Td className={`hidden text-xs lg:table-cell ${e.nextQualificationExpiry && e.nextQualificationExpiry < today ? 'font-semibold text-danger' : 'text-muted-foreground'}`}>
+                      <Td className={`hidden text-xs lg:table-cell ${expiryClass(e.nextQualificationExpiry)}`}>
                         {e.nextQualificationExpiry ? `échéance ${fmtDate(e.nextQualificationExpiry)}` : '—'}
                       </Td>
                       <Td>
