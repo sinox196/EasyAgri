@@ -7,7 +7,7 @@ Reprend le calendrier du dossier v1.0 (page 16). Chaque phase se termine par une
 |---|---|---|
 | **1 — Socle + EasyStock** | Dépôt de la suite, contrats, EasyHub, portail, déploiement local, sauvegardes. EasyStock : intrants, emballages, produits frais, lots FEFO, inventaires, achats, mobile hors ligne, événements vers la suite. | ✅ livré dans ce dépôt |
 | 2 — EasyRH + EasyAgri terrain | ✅ **EasyRH livré** : référentiel salariés, contrats, habilitations (J-30/J-7), badges QR, rôles, journal. ⏳ EasyAgri terrain : pointage par segments, pesées, lots bruts, synchronisation hors ligne (scénario « un salarié change de serre »). `agri.harvest.lot.received` consommé par EasyStock. | ⏳ semaines 4 à 6 |
-| 3 — EasyPaie + EasyCompta | Prépaie depuis `agri.work.validated`, bulletins en parallèle de la paie actuelle (2 cycles). Connecteur EasyCompta : mapping du plan 2026, statut des pièces. | ⏳ semaines 7 à 13 |
+| 3 — EasyPaie + EasyCompta | ✅ **EasyPaie livré** : paie tunisienne (CNSS RSNA/RSAA/RSA, IRPP LF 2025, CSS, AT, TFP, FOPROLOS), barème versionné, double validation, bulletins, livre de paie, virements, déclaration CNSS, coût par équipe ; reçoit les salariés d'EasyRH, publie `paie.period.approved`. Reste : 2 cycles en parallèle de la paie actuelle avec validation du barème par l'expert-comptable. ⏳ EasyCompta : mapping du plan 2026, écriture de salaires depuis `paie.period.approved`, statut des pièces. | ⏳ semaines 7 à 13 |
 | 4 — Station, qualité, export | Fabrications et filiation, palettes / SSCC, libération, rappel < 15 min, BL, factures export. | ⏳ mois 4 à 6 |
 | 5 — EasyBI | Coût par kilo, marges, alertes du soir, trésorerie 13 semaines, prévision des récoltes. | ⏳ mois 7 à 12 |
 

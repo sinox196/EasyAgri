@@ -14,7 +14,7 @@ command -v openssl >/dev/null || fail "openssl est requis pour générer les sec
 
 env_get() { sed -n "s/^$1=//p" .env | tail -1; }
 
-SECRETS="POSTGRES_PASSWORD EASYSTOCK_DB_PASSWORD EASYHUB_DB_PASSWORD EASYRH_DB_PASSWORD HUB_KEY_EASYSTOCK HUB_KEY_EASYRH HUB_ADMIN_KEY EASYSTOCK_JWT_SECRET EASYRH_JWT_SECRET"
+SECRETS="POSTGRES_PASSWORD EASYSTOCK_DB_PASSWORD EASYHUB_DB_PASSWORD EASYRH_DB_PASSWORD EASYPAIE_DB_PASSWORD HUB_KEY_EASYSTOCK HUB_KEY_EASYRH HUB_KEY_EASYPAIE HUB_ADMIN_KEY EASYSTOCK_JWT_SECRET EASYRH_JWT_SECRET EASYPAIE_JWT_SECRET"
 if [ ! -f .env ]; then
   say "Génération de infra/.env (secrets aléatoires, lisibles par root uniquement)"
   cp .env.example .env
@@ -47,6 +47,7 @@ ensure_db() {
 ensure_db easystock EASYSTOCK_DB_PASSWORD
 ensure_db easyhub EASYHUB_DB_PASSWORD
 ensure_db easyrh EASYRH_DB_PASSWORD
+ensure_db easypaie EASYPAIE_DB_PASSWORD
 
 say "Construction et démarrage des services (plusieurs minutes la première fois)"
 docker compose up -d --build
@@ -58,9 +59,10 @@ wait_api() {
     sleep 5
   done
 }
-say "Attente d'EasyStock et d'EasyRH"
+say "Attente d'EasyStock, d'EasyRH et d'EasyPaie"
 wait_api stock-api 4000
 wait_api rh-api 4200
+wait_api paie-api 4400
 
 ask_admin() {
   [ -n "${admin_email:-}" ] && return
@@ -78,10 +80,16 @@ if ! docker compose exec -T postgres psql -U postgres -d easyrh -tAc "SELECT 1 F
   ask_admin
   docker compose exec -T -e ZINA_ADMIN_EMAIL="$admin_email" -e ZINA_ADMIN_PASSWORD="$admin_password" rh-api node dist/cli/setup-rh.js
 fi
+if ! docker compose exec -T postgres psql -U postgres -d easypaie -tAc "SELECT 1 FROM users LIMIT 1" | grep -q 1; then
+  ask_admin
+  # Crée aussi le barème légal tunisien de départ (à faire valider par le comptable).
+  docker compose exec -T -e ZINA_ADMIN_EMAIL="$admin_email" -e ZINA_ADMIN_PASSWORD="$admin_password" paie-api node dist/cli/setup-paie.js
+fi
 
 SERVER_NAME=$(env_get SERVER_NAME); BACKUP_HOUR=$(env_get BACKUP_HOUR); BACKUP_DIR=$(env_get BACKUP_DIR)
 say "Easy Suite prête"
 echo "  Portail   : http://${SERVER_NAME}"
 echo "  EasyStock : http://${SERVER_NAME}:8101"
 echo "  EasyRH    : http://${SERVER_NAME}:8105"
+echo "  EasyPaie  : http://${SERVER_NAME}:8104"
 echo "  Sauvegardes quotidiennes à ${BACKUP_HOUR}h dans infra/${BACKUP_DIR#./} — à copier aussi hors du serveur."

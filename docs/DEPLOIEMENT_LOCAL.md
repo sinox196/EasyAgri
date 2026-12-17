@@ -20,16 +20,18 @@ sudo ./install.sh
 
 Le script :
 1. génère `infra/.env` avec des secrets aléatoires (droits 600) et demande le nom/IP du serveur ;
-2. construit et démarre PostgreSQL, Redis, EasyHub, EasyStock (API, web, prévision), EasyRH (API, web), la passerelle et les sauvegardes ;
+2. construit et démarre PostgreSQL, Redis, EasyHub, EasyStock (API, web, prévision), EasyRH (API, web), EasyPaie (API, web), la passerelle et les sauvegardes ;
 3. crée la société **Zina Fresh** (`zina-fresh`), ses dépôts (MAG-INT, MAG-EMB, STATION, FROID),
    un catalogue de départ sans prix, et le compte administrateur demandé.
 
-Ensuite, depuis n'importe quel poste du réseau : `http://<serveur>` (portail) → **EasyStock** (:8101) ou **EasyRH** (:8105).
+Ensuite, depuis n'importe quel poste du réseau : `http://<serveur>` (portail) → **EasyStock** (:8101), **EasyPaie** (:8104) ou **EasyRH** (:8105).
 
-Le même compte administrateur (e-mail + mot de passe demandés une fois) est créé dans EasyStock et
-dans EasyRH. Sur un serveur déjà installé, relancer `./install.sh` suffit pour ajouter EasyRH : les
-secrets manquants sont ajoutés à `.env` sans toucher aux existants, la base `easyrh` est créée, puis
-le logiciel est mis en service.
+Le même compte administrateur (e-mail + mot de passe demandés une fois) est créé dans EasyStock,
+EasyRH et EasyPaie (avec le barème légal tunisien de départ, à faire valider par le comptable).
+Sur un serveur déjà installé, relancer `./install.sh` suffit pour ajouter EasyRH ou EasyPaie : les
+secrets manquants sont ajoutés à `.env` sans toucher aux existants, les bases `easyrh` / `easypaie`
+sont créées, puis les logiciels sont mis en service. Renseigner `COMPANY_CNSS` et `COMPANY_TAX_ID`
+dans `infra/.env` pour qu'ils figurent sur les bulletins de paie.
 L'administrateur invite les utilisateurs (Paramètres → Utilisateurs) ; l'inscription libre est fermée.
 
 ## Application mobile EasyStock (Android)
@@ -72,5 +74,6 @@ dans chaque bloc, puis installer le certificat racine (`docker compose exec gate
 | Liaison entre logiciels | voyant du portail ; détail : `GET /v1/status` du hub (voir INTEGRATION.md) |
 | Événements EasyStock en attente / refusés | `GET /api/v1/suite/status` (administrateur) |
 | Événements EasyRH en attente / refusés | EasyRH → « Comptes et liaison » (administrateur RH) |
+| Salariés reçus, paies envoyées à EasyCompta | EasyPaie → « Comptes et liaison » (administrateur paie) |
 | Dernière sauvegarde | `cat infra/backups/derniere-sauvegarde.txt` |
 | Journaux | `docker compose logs --since 1h stock-api hub` |

@@ -47,7 +47,8 @@ cours, codes des sites, code équipe, dates d'embauche / sortie, jeton du badge,
 
 ## Ce qu'il reçoit
 
-— (rien pour l'instant)
+— (rien pour l'instant). EasyPaie applique `rh.employee.upserted` dès réception : un salarié créé ou
+modifié ici apparaît dans EasyPaie en quelques secondes (voir `apps/easypaie/README.md`).
 
 ## Développement
 

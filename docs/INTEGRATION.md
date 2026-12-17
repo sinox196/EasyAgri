@@ -27,10 +27,10 @@ Montants et quantités : **texte décimal** (`"3600.000"`, `"0.120000"`), jamais
 | `rh.employee.upserted` | EasyRH | EasyPaie, EasyAgri | restricted | **live** |
 | `agri.harvest.lot.received` | EasyAgri | EasyStock, EasyBI | normal | planned |
 | `agri.lot.status_changed` | EasyAgri | EasyStock, EasyBI | normal | planned |
-| `agri.work.validated` | EasyAgri | EasyPaie | restricted | planned |
+| `agri.work.validated` | EasyAgri | EasyPaie | restricted | planned (EasyPaie le reçoit déjà) |
 | `agri.invoice.issued` | EasyAgri | EasyCompta, EasyBI | normal | planned |
-| `paie.period.approved` | EasyPaie | EasyCompta, EasyAgri, EasyBI | normal (totaux) | planned |
-| `compta.document.status` | EasyCompta | EasyStock, EasyAgri, EasyPaie, EasyBI | normal | planned |
+| `paie.period.approved` | EasyPaie | EasyCompta, EasyAgri, EasyBI | normal (totaux) | **live** |
+| `compta.document.status` | EasyCompta | EasyStock, EasyAgri, EasyPaie, EasyBI | normal | planned (EasyPaie le reçoit déjà) |
 | `compta.payment.matched` | EasyCompta | EasyAgri, EasyBI | normal | planned |
 
 Changer un payload = **nouvelle version** du sujet (le hub refuse une version inconnue), les deux
@@ -65,6 +65,19 @@ await db.$transaction(async (tx) => {
 });
 await hub.ack(cursor);                                       // seulement après le COMMIT
 ```
+
+Ce cycle est fourni par `InboxConsumer` (`@easy/suite-node`) ; le logiciel ne déclare que ses
+gestionnaires par sujet. Table `inbox_events` (une ligne par événement reçu, `eventId` unique) :
+
+| Statut | Sens |
+|---|---|
+| `APPLIED` | appliqué, dans la même transaction que l'écriture de la ligne |
+| `IGNORED` | sujet sans gestionnaire chez ce logiciel (rien à faire) |
+| `REJECTED` | payload refusé par le contrat (écart de version) : à corriger par le producteur |
+| `FAILED` | le gestionnaire a échoué (ex. salarié inconnu) : bouton « Réessayer » dans « Comptes et liaison » |
+
+Le curseur n'avance qu'une fois toutes les lignes du lot écrites : un redémarrage relit au pire le
+dernier lot, sans double application. Implémentation de référence : `apps/easypaie/api/src/modules/suite/`.
 
 ## API du hub
 

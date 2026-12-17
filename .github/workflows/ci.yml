@@ -39,10 +39,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Build shared packages and EasyHub
         run: pnpm build:packages
-      - name: Prisma clients (EasyStock, EasyRH)
+      - name: Prisma clients (EasyStock, EasyRH, EasyPaie)
         run: |
           pnpm --filter @easy/stock-api exec prisma generate
           pnpm --filter @easy/rh-api exec prisma generate
+          pnpm --filter @easy/paie-api exec prisma generate
       - name: Typecheck (all workspaces)
         run: pnpm -r typecheck
       - name: Unit tests (packages, contracts, EasyHub on PostgreSQL, mobile sync engine)
@@ -53,12 +54,18 @@ jobs:
         run: pnpm rh:test:e2e
         env:
           DATABASE_URL_TEST: postgresql://easy:easy@localhost:5432/easyrh_test
+      - name: EasyPaie integration tests (Tunisian payroll, RH → Paie → Compta via EasyHub)
+        run: pnpm paie:test:e2e
+        env:
+          DATABASE_URL_TEST: postgresql://easy:easy@localhost:5432/easypaie_test
       - name: EasyStock API build
         run: pnpm --filter @easy/stock-api build
       - name: EasyStock web build
         run: pnpm --filter @easy/stock-web build
       - name: EasyRH API and web builds
         run: pnpm --filter @easy/rh-api build && pnpm --filter @easy/rh-web build
+      - name: EasyPaie API and web builds
+        run: pnpm --filter @easy/paie-api build && pnpm --filter @easy/paie-web build
       - name: EasyStock mobile bundle (Android, Metro)
         run: pnpm --filter @easy/stock-mobile exec expo export --platform android --output-dir dist-check
         env:
@@ -90,8 +97,10 @@ jobs:
       - run: docker build -t easy/stock-ai apps/easystock/ai
       - run: docker build -f infra/docker/rh-api.Dockerfile -t easy/rh-api .
       - run: docker build -f infra/docker/rh-web.Dockerfile -t easy/rh-web .
+      - run: docker build -f infra/docker/paie-api.Dockerfile -t easy/paie-api .
+      - run: docker build -f infra/docker/paie-web.Dockerfile -t easy/paie-web .
       - name: Compose file is valid
         working-directory: infra
         run: |
-          sed -E 's/^(POSTGRES_PASSWORD|EASYSTOCK_DB_PASSWORD|EASYHUB_DB_PASSWORD|EASYRH_DB_PASSWORD|HUB_KEY_EASYSTOCK|HUB_KEY_EASYRH|HUB_ADMIN_KEY|EASYSTOCK_JWT_SECRET|EASYRH_JWT_SECRET)=$/\1=ci0123456789abcdef0123456789abcdef/' .env.example > .env
+          sed -E 's/^(POSTGRES_PASSWORD|EASYSTOCK_DB_PASSWORD|EASYHUB_DB_PASSWORD|EASYRH_DB_PASSWORD|EASYPAIE_DB_PASSWORD|HUB_KEY_EASYSTOCK|HUB_KEY_EASYRH|HUB_KEY_EASYPAIE|HUB_ADMIN_KEY|EASYSTOCK_JWT_SECRET|EASYRH_JWT_SECRET|EASYPAIE_JWT_SECRET)=$/\1=ci0123456789abcdef0123456789abcdef/' .env.example > .env
           docker compose config --quiet

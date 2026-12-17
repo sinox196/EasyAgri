@@ -1,6 +1,7 @@
 # Passerelle locale de l'Easy Suite (réseau de l'entreprise uniquement).
 #   :80    portail — page d'accueil avec un bouton par logiciel
 #   :8101  EasyStock (interface web + API /api/v1 pour l'application mobile)
+#   :8104  EasyPaie
 #   :8105  EasyRH
 #   :8102… les logiciels suivants, au fil de leur mise en service
 #
@@ -38,7 +39,11 @@
 	reverse_proxy rh-web:3000
 }
 
+:8104 {
+	encode gzip
+	reverse_proxy paie-web:3000
+}
+
 # :8102 { reverse_proxy agri-web:3000 }    # EasyAgri
 # :8103 { reverse_proxy compta-web:3000 }  # EasyCompta
-# :8104 { reverse_proxy paie-web:3000 }    # EasyPaie
 # :8106 { reverse_proxy bi-web:3000 }      # EasyBI

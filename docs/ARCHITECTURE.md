@@ -117,8 +117,8 @@ EasyAgri/                      dépôt de la suite (nom historique)
 │   ├── easystock/             ✅ api · web · mobile · ai
 │   ├── easyagri/              ⏳ README : périmètre, événements, démarrage
 │   ├── easycompta/            ⏳
-│   ├── easypaie/              ⏳
-│   ├── easyrh/                ⏳
+│   ├── easypaie/              ✅ api · web · shared (moteur de paie tunisien)
+│   ├── easyrh/                ✅ api · web · shared
 │   └── easybi/                ⏳
 ├── platform/
 │   ├── hub/                   ✅ EasyHub

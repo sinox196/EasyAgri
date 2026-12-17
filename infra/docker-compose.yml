@@ -29,6 +29,7 @@ services:
       EASYSTOCK_DB_PASSWORD: ${EASYSTOCK_DB_PASSWORD:?}
       EASYHUB_DB_PASSWORD: ${EASYHUB_DB_PASSWORD:?}
       EASYRH_DB_PASSWORD: ${EASYRH_DB_PASSWORD:?}
+      EASYPAIE_DB_PASSWORD: ${EASYPAIE_DB_PASSWORD:?}
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./postgres:/docker-entrypoint-initdb.d:ro
@@ -61,16 +62,17 @@ services:
       <<: *tz
       DATABASE_URL: postgresql://easyhub:${EASYHUB_DB_PASSWORD}@postgres:5432/easyhub
       # Une clé par logiciel connecté. Ajouter la clé d'un logiciel à sa mise en service.
-      HUB_KEYS: easystock=${HUB_KEY_EASYSTOCK:?},easyrh=${HUB_KEY_EASYRH:?}
+      HUB_KEYS: easystock=${HUB_KEY_EASYSTOCK:?},easyrh=${HUB_KEY_EASYRH:?},easypaie=${HUB_KEY_EASYPAIE:?}
       HUB_ADMIN_KEY: ${HUB_ADMIN_KEY:?}
 
   gateway:
     <<: *common
     image: caddy:2
-    depends_on: [hub, stock-web, rh-web]
+    depends_on: [hub, stock-web, rh-web, paie-web]
     ports:
       - "80:80"
       - "8101:8101"
+      - "8104:8104"
       - "8105:8105"
     volumes:
       - ./gateway/Caddyfile:/etc/caddy/Caddyfile:ro
@@ -168,6 +170,39 @@ services:
     environment:
       <<: *tz
       API_URL: http://rh-api:4200
+
+  # ───────────── EasyPaie ─────────────
+  paie-api:
+    <<: *common
+    init: true
+    build: { context: .., dockerfile: infra/docker/paie-api.Dockerfile }
+    image: easy/paie-api:local
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      <<: *tz
+      NODE_ENV: production
+      DATABASE_URL: postgresql://easypaie:${EASYPAIE_DB_PASSWORD}@postgres:5432/easypaie?schema=public
+      JWT_ACCESS_SECRET: ${EASYPAIE_JWT_SECRET:?}
+      CORS_ORIGINS: http://${SERVER_NAME:-zina.local}:8104
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      COMPANY_ID: zina-fresh
+      COMPANY_NAME: ${COMPANY_NAME:-Zina Fresh}
+      # Mentions du bulletin de paie (n° employeur CNSS, matricule fiscal).
+      COMPANY_CNSS: ${COMPANY_CNSS:-}
+      COMPANY_TAX_ID: ${COMPANY_TAX_ID:-}
+      HUB_URL: http://hub:4100
+      HUB_API_KEY: ${HUB_KEY_EASYPAIE}
+
+  paie-web:
+    <<: *common
+    init: true
+    build: { context: .., dockerfile: infra/docker/paie-web.Dockerfile }
+    image: easy/paie-web:local
+    depends_on: [paie-api]
+    environment:
+      <<: *tz
+      API_URL: http://paie-api:4400
 
 volumes:
   pgdata:
