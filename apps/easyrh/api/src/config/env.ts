@@ -29,7 +29,9 @@ let cached: Env | undefined;
 export function env(): Env {
   if (!cached) {
     if (process.env.NODE_ENV !== 'test' && existsSync('.env')) process.loadEnvFile('.env');
-    const parsed = envSchema.safeParse(process.env);
+    // Une ligne « CLE= » laissée vide dans .env vaut « non définie » (valeur par défaut).
+    const raw = Object.fromEntries(Object.entries(process.env).filter(([, v]) => v !== ''));
+    const parsed = envSchema.safeParse(raw);
     if (!parsed.success) {
       console.error('Configuration invalide', parsed.error.issues);
       throw new Error('Configuration invalide');
