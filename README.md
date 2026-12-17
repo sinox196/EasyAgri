@@ -52,7 +52,7 @@ pnpm dev:hub ; pnpm agri:dev:api ; pnpm agri:dev:web
 - [Intégration entre logiciels](docs/INTEGRATION.md) — événements, EasyHub, comment brancher un nouveau logiciel
 - [Déploiement local](docs/DEPLOIEMENT_LOCAL.md) — serveur, installation, sauvegardes, HTTPS
 - [Essai en ligne (Railway)](docs/DEPLOIEMENT_RAILWAY.md) — six logiciels et portail sur Railway, données fictives uniquement
-- [Texte de la vidéo de démonstration](docs/DEMO_VIDEO_DERJA.md) — parcours complet de la suite, bel derja
+- [Texte de la vidéo de démonstration](docs/DEMO_VIDEO_DERJA.md) — parcours complet de la suite, bel derja ([en lettres arabes](docs/DEMO_VIDEO_DERJA_AR.md))
 - [Feuille de route](docs/FEUILLE_DE_ROUTE.md) — phases et prochaines tâches
 - [EasyStock](docs/easystock/README.md) — documentation détaillée du logiciel de stock
 - [EasyRH](apps/easyrh/README.md) — référentiel des personnes, badges et habilitations

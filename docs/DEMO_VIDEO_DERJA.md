@@ -3,7 +3,7 @@
 Durée visée : 11 à 13 minutes. Chaque scène a deux parties :
 
 - **[ÉCRAN]** : ce qu'on montre et sur quoi on clique ;
-- **[VOIX]** : le texte à lire, en derja tounsia (lettres latines, 3 = ع, 7 = ح, 9 = ق, 5 = خ).
+- **[VOIX]** : le texte à lire, en derja tounsia (lettres latines, 3 = ع, 7 = ح, 9 = ق, 5 = خ ; version en lettres arabes : [DEMO_VIDEO_DERJA_AR.md](DEMO_VIDEO_DERJA_AR.md)).
 
 Toutes les personnes, sociétés et chiffres sont **fictifs** (base d'essai en ligne). Les noms sont ceux
 déjà saisis dans les logiciels : ce qu'on dit correspond à ce qu'on voit à l'écran.
