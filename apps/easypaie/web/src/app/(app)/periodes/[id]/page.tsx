@@ -1,0 +1,423 @@
+'use client';
+
+import { PAY_MODE_LABELS, type PayItem, type PayVariables } from '@easy/paie-shared';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { AlertTriangle, ArrowLeft, Calculator, CheckCheck, Download, FileText, RefreshCw, RotateCcw, Save, ShieldCheck, Tractor } from 'lucide-react';
+import Link from 'next/link';
+import { use, useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
+import { PageHeader } from '@/components/shell/app-shell';
+import { ItemsDialog } from '@/components/paie/items-dialog';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import { Card, CardBody, CardHeader } from '@/components/ui/card';
+import { Dialog } from '@/components/ui/dialog';
+import { Field, Input, Textarea } from '@/components/ui/input';
+import { EmptyState, FormError, QueryState } from '@/components/ui/states';
+import { ComptaBadge, PeriodStatusBadge } from '@/components/ui/status';
+import { Table, TBody, Td, Th, THead, Tr } from '@/components/ui/table';
+import { api, ApiError, download, post, put } from '@/lib/api';
+import { dt, fmtDate, fmtDateTime, monthLabel } from '@/lib/format';
+import type { Period, PeriodRow } from '@/lib/types';
+import { useAuth } from '@/providers/auth';
+
+type NumKey = 'daysWorked' | 'hoursWorked' | 'absenceDays' | 'overtimeNormal' | 'overtimeSpecial' | 'advance';
+const COLS: { key: NumKey; label: string; title: string }[] = [
+  { key: 'daysWorked', label: 'Jours', title: 'Jours travaillés' },
+  { key: 'hoursWorked', label: 'Heures', title: 'Heures travaillées' },
+  { key: 'absenceDays', label: 'Abs.', title: 'Jours d’absence non payés (mensuels)' },
+  { key: 'overtimeNormal', label: 'HS 25 %', title: 'Heures supplémentaires normales (+25 %)' },
+  { key: 'overtimeSpecial', label: 'HS 50 %', title: 'Heures de nuit, repos, fériés (+50 %)' },
+  { key: 'advance', label: 'Avance', title: 'Avance sur salaire à retenir (DT)' },
+];
+
+const norm = (v: string) => v.trim().replace(',', '.') || '0';
+const same = (a: PayVariables, b: PayVariables) => COLS.every((c) => Number(norm(a[c.key])) === Number(norm(b[c.key]))) && JSON.stringify(a.items) === JSON.stringify(b.items);
+
+function VariablesRow({ periodId, row, editable, canSlip, onSaved }: { periodId: string; row: PeriodRow; editable: boolean; canSlip: boolean; onSaved: (p: Period) => void }) {
+  const [v, setV] = useState<PayVariables>(row.variables);
+  const [itemsOpen, setItemsOpen] = useState(false);
+  useEffect(() => setV(row.variables), [row.variables]);
+  const dirty = !same(v, row.variables);
+  const save = useMutation({
+    mutationFn: () =>
+      put<Period>(`/periods/${periodId}/variables/${row.employeeId}`, {
+        ...Object.fromEntries(COLS.map((c) => [c.key, norm(v[c.key])])),
+        items: v.items,
+      }),
+    onSuccess: (p) => {
+      onSaved(p);
+      toast.success(`Variables de ${row.displayName} enregistrées`);
+    },
+    onError: (e) => toast.error(e instanceof ApiError && Object.keys(e.fields).length ? `${e.message} ${Object.values(e.fields).join(', ')}` : e.message),
+  });
+  const itemsTotal = v.items.reduce((a, x) => a + Number(x.amount || 0), 0);
+  return (
+    <Tr className={dirty ? 'bg-amber-50/60 dark:bg-amber-950/20' : undefined}>
+      <Td className="min-w-44">
+        <p className="font-semibold leading-tight">{row.displayName}</p>
+        <p className="text-xs text-muted-foreground">
+          <span className="font-mono">{row.matricule}</span> · {row.payMode ? PAY_MODE_LABELS[row.payMode] : '—'} · {row.cnssRegime}
+          {row.source === 'EASYAGRI' && (
+            <span className="ms-1 inline-flex items-center gap-0.5 text-emerald-700 dark:text-emerald-400" title="Jours et heures repris du pointage EasyAgri">
+              <Tractor className="size-3" /> EasyAgri
+            </span>
+          )}
+        </p>
+      </Td>
+      {COLS.map((c) => (
+        <Td key={c.key} className="px-1.5 py-2">
+          {editable ? (
+            <Input
+              aria-label={`${c.title} — ${row.displayName}`}
+              className="h-9 w-[4.5rem] px-2 text-end tabular-nums"
+              inputMode="decimal"
+              value={v[c.key]}
+              onChange={(e) => setV({ ...v, [c.key]: e.target.value })}
+            />
+          ) : (
+            <span className="block text-end tabular-nums">{Number(v[c.key]) ? v[c.key] : '—'}</span>
+          )}
+        </Td>
+      ))}
+      <Td className="px-1.5 py-2">
+        <Button size="sm" variant="ghost" disabled={!editable && !v.items.length} onClick={() => setItemsOpen(true)} title={v.items.map((x) => `${x.label} : ${x.amount}`).join('\n')}>
+          {v.items.length ? `${v.items.length} · ${dt(String(itemsTotal), false)}` : editable ? '+ prime' : '—'}
+        </Button>
+      </Td>
+      <Td className="text-end tabular-nums">
+        {row.payslip ? (
+          <span className="inline-flex items-center gap-1">
+            {row.payslip.warnings.length > 0 && (
+              <span title={row.payslip.warnings.join('\n')}>
+                <AlertTriangle className="size-4 text-amber-600" />
+              </span>
+            )}
+            <span className="font-semibold">{dt(row.payslip.net, false)}</span>
+          </span>
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        )}
+      </Td>
+      <Td className="text-end">
+        {dirty ? (
+          <Button size="sm" loading={save.isPending} onClick={() => save.mutate()}>
+            <Save /> Enregistrer
+          </Button>
+        ) : row.payslip && canSlip ? (
+          <Link href={`/periodes/${periodId}/bulletin/${row.employeeId}`} className="inline-flex rounded-md p-2 hover:bg-muted" aria-label={`Bulletin de ${row.displayName}`}>
+            <FileText className="size-4" />
+          </Link>
+        ) : null}
+      </Td>
+      <ItemsDialog
+        open={itemsOpen}
+        name={row.displayName}
+        items={v.items}
+        onClose={() => setItemsOpen(false)}
+        onSave={(items: PayItem[]) => {
+          setV({ ...v, items });
+          setItemsOpen(false);
+        }}
+      />
+    </Tr>
+  );
+}
+
+const STEPS = [
+  { s: 'DRAFT', label: 'Variables' },
+  { s: 'CALCULATED', label: 'Calcul' },
+  { s: 'PREPARED', label: 'Préparation' },
+  { s: 'APPROVED', label: 'Approbation' },
+] as const;
+
+function Stepper({ status }: { status: Period['status'] }) {
+  const idx = STEPS.findIndex((x) => x.s === status);
+  return (
+    <ol className="flex flex-wrap gap-2 text-sm">
+      {STEPS.map((st, i) => (
+        <li
+          key={st.s}
+          className={`flex items-center gap-2 rounded-full border px-3 py-1 ${
+            i < idx || status === 'APPROVED' ? 'border-success/40 bg-success-soft text-success' : i === idx ? 'border-sky-400 bg-sky-50 font-semibold text-sky-800 dark:bg-sky-950 dark:text-sky-300' : 'border-border text-muted-foreground'
+          }`}
+        >
+          <span className="tabular-nums">{i + 1}</span> {st.label}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export default function PeriodPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = use(params);
+  const { can, me } = useAuth();
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ['period', id], queryFn: () => api<Period>(`/periods/${id}`) });
+  const [calcErrors, setCalcErrors] = useState<{ employeeId: string; displayName: string; message: string }[]>([]);
+  const [reopenOpen, setReopenOpen] = useState(false);
+  const [reason, setReason] = useState('');
+  const [dl, setDl] = useState<string | null>(null);
+
+  const setPeriod = (p: Period) => {
+    qc.setQueryData(['period', id], p);
+    void qc.invalidateQueries({ queryKey: ['periods'] });
+    void qc.invalidateQueries({ queryKey: ['dashboard'] });
+  };
+  const useAction = (path: string, ok: string, body: unknown = {}) =>
+    useMutation({
+      mutationFn: () => post<Period>(`/periods/${id}/${path}`, body),
+      onSuccess: (p) => {
+        setCalcErrors([]);
+        setPeriod(p);
+        toast.success(ok);
+      },
+      onError: (e) => {
+        if (e instanceof ApiError && e.code === 'CALCULATION_ERRORS' && Array.isArray(e.details)) setCalcErrors(e.details as typeof calcErrors);
+        toast.error(e.message);
+      },
+    });
+  const calc = useAction('calculate', 'Bulletins calculés');
+  const prepare = useAction('prepare', 'Paie préparée : en attente d’approbation');
+  const approve = useAction('approve', 'Paie approuvée et envoyée à EasyCompta');
+  const reopen = useMutation({
+    mutationFn: () => post<Period>(`/periods/${id}/reopen`, { reason }),
+    onSuccess: (p) => {
+      setPeriod(p);
+      setReopenOpen(false);
+      setReason('');
+      toast.success('Paie rouverte');
+    },
+  });
+  const importWork = useMutation({
+    mutationFn: () => post<{ added: number; imported: number }>(`/periods/${id}/import-work`),
+    onSuccess: (r) => {
+      void qc.invalidateQueries({ queryKey: ['period', id] });
+      toast.success(`${r.added} salarié(s) ajouté(s), ${r.imported} pointage(s) repris d’EasyAgri`);
+    },
+    onError: (e) => toast.error(e.message),
+  });
+  const dlFile = async (path: string) => {
+    setDl(path);
+    try {
+      await download(path);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Erreur');
+    } finally {
+      setDl(null);
+    }
+  };
+
+  const totals = useMemo(() => {
+    const rows = q.data?.rows ?? [];
+    const withSlip = rows.filter((r) => r.payslip);
+    const warn = withSlip.filter((r) => r.payslip!.warnings.length).length;
+    return { n: rows.length, slips: withSlip.length, warn };
+  }, [q.data]);
+
+  return (
+    <>
+      <Link href="/periodes" className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
+        <ArrowLeft className="size-4" /> Paies du mois
+      </Link>
+      <QueryState query={q}>
+        {(p) => {
+          const editable = can('periods.prepare') && (p.status === 'DRAFT' || p.status === 'CALCULATED');
+          const busy = calc.isPending || prepare.isPending || approve.isPending || importWork.isPending;
+          return (
+            <>
+              <PageHeader
+                title={`Paie de ${monthLabel(p.month)}`}
+                description={
+                  <span className="flex flex-wrap items-center gap-2">
+                    <PeriodStatusBadge status={p.status} />
+                    <ComptaBadge status={p.comptaStatus} />
+                    <span>
+                      Barème : {p.bareme} (en vigueur depuis le {fmtDate(p.baremeEffectiveFrom)})
+                    </span>
+                  </span>
+                }
+              />
+              <div className="space-y-5">
+                <Card>
+                  <CardBody className="space-y-4">
+                    <Stepper status={p.status} />
+                    <div className="grid gap-3 text-sm sm:grid-cols-3">
+                      <div>
+                        <p className="text-muted-foreground">Net à payer</p>
+                        <p className="text-xl font-bold tabular-nums">{p.status === 'DRAFT' ? '—' : dt(p.net)}</p>
+                      </div>
+                      <div>
+                        <p className="text-muted-foreground">Brut</p>
+                        <p className="text-xl font-bold tabular-nums">{p.status === 'DRAFT' ? '—' : dt(p.gross)}</p>
+                      </div>
+                      <div>
+                        <p className="text-muted-foreground">Coût employeur</p>
+                        <p className="text-xl font-bold tabular-nums">{p.status === 'DRAFT' ? '—' : dt(p.employerCost)}</p>
+                      </div>
+                    </div>
+                    <div className="space-y-1 text-xs text-muted-foreground">
+                      {p.preparedAt && (
+                        <p>
+                          Préparée par <strong>{p.preparedBy ?? '—'}</strong> le {fmtDateTime(p.preparedAt)}
+                        </p>
+                      )}
+                      {p.approvedAt && (
+                        <p>
+                          Approuvée par <strong>{p.approvedBy ?? '—'}</strong> le {fmtDateTime(p.approvedAt)} — figée, envoyée à EasyCompta, EasyAgri et EasyBI (totaux et coûts par équipe uniquement).
+                        </p>
+                      )}
+                      {p.comptaStatus === 'REJECTED' && <p className="text-danger">Motif du rejet comptable : {p.comptaReason}</p>}
+                      {p.comptaNumber && <p>Pièce comptable : {p.comptaNumber}</p>}
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {editable && (
+                        <>
+                          <Button variant="outline" loading={importWork.isPending} disabled={busy} onClick={() => importWork.mutate()}>
+                            <RefreshCw /> Reprendre salariés et pointage
+                          </Button>
+                          <Button loading={calc.isPending} disabled={busy} onClick={() => calc.mutate()}>
+                            <Calculator /> {p.status === 'CALCULATED' ? 'Recalculer' : 'Calculer les bulletins'}
+                          </Button>
+                        </>
+                      )}
+                      {p.status === 'CALCULATED' && can('periods.prepare') && (
+                        <Button variant="secondary" loading={prepare.isPending} disabled={busy} onClick={() => prepare.mutate()}>
+                          <CheckCheck /> Préparer (1re validation)
+                        </Button>
+                      )}
+                      {p.status === 'PREPARED' && can('periods.approve') && (
+                        <Button
+                          variant="secondary"
+                          loading={approve.isPending}
+                          disabled={busy || p.preparedById === me?.id}
+                          title={p.preparedById === me?.id ? 'Une autre personne doit approuver' : undefined}
+                          onClick={() => confirm(`Approuver la paie de ${monthLabel(p.month)} ? Elle sera figée et transmise à EasyCompta.`) && approve.mutate()}
+                        >
+                          <ShieldCheck /> Approuver (2e validation)
+                        </Button>
+                      )}
+                      {(p.status === 'PREPARED' || p.status === 'CALCULATED') && can('periods.prepare') && (
+                        <Button variant="ghost" disabled={busy} onClick={() => setReopenOpen(true)}>
+                          <RotateCcw /> Rouvrir
+                        </Button>
+                      )}
+                      {p.status !== 'DRAFT' && can('exports.read') && (
+                        <Button variant="outline" loading={dl === `/periods/${id}/export/livre`} onClick={() => dlFile(`/periods/${id}/export/livre`)}>
+                          <Download /> Livre de paie
+                        </Button>
+                      )}
+                      {p.status === 'APPROVED' && can('exports.read') && (
+                        <Button variant="outline" loading={dl === `/periods/${id}/export/virements`} onClick={() => dlFile(`/periods/${id}/export/virements`)}>
+                          <Download /> Ordre de virement
+                        </Button>
+                      )}
+                    </div>
+                    {p.status === 'PREPARED' && p.preparedById === me?.id && (
+                      <p className="text-sm text-muted-foreground">Vous avez préparé cette paie : une autre personne (direction ou administrateur paie) doit l’approuver.</p>
+                    )}
+                  </CardBody>
+                </Card>
+
+                {calcErrors.length > 0 && (
+                  <Card className="border-danger/40">
+                    <CardHeader title="Calcul impossible pour :" />
+                    <CardBody>
+                      <ul className="space-y-1 text-sm">
+                        {calcErrors.map((e) => (
+                          <li key={e.employeeId}>
+                            <Link className="font-semibold underline" href={`/salaries/${e.employeeId}`}>
+                              {e.displayName}
+                            </Link>{' '}
+                            — {e.message}
+                          </li>
+                        ))}
+                      </ul>
+                    </CardBody>
+                  </Card>
+                )}
+
+                {p.missingProfiles.length > 0 && p.status !== 'APPROVED' && (
+                  <Card className="border-amber-300 bg-amber-50 dark:bg-amber-950/30">
+                    <CardBody className="text-sm">
+                      <p className="mb-2 flex items-center gap-2 font-semibold">
+                        <AlertTriangle className="size-4 text-amber-600" /> {p.missingProfiles.length} salarié(s) sans fiche paie, absents de cette paie :
+                      </p>
+                      <div className="flex flex-wrap gap-2">
+                        {p.missingProfiles.map((m) => (
+                          <Link key={m.id} href={`/salaries/${m.id}`} className="rounded-full border border-amber-300 bg-surface px-3 py-1 hover:bg-muted">
+                            {m.displayName}
+                          </Link>
+                        ))}
+                      </div>
+                      <p className="mt-2 text-xs text-muted-foreground">Complétez leur fiche puis cliquez sur « Reprendre salariés et pointage ».</p>
+                    </CardBody>
+                  </Card>
+                )}
+
+                <Card>
+                  <CardHeader
+                    title="Variables du mois"
+                    description={
+                      <>
+                        {totals.n} salarié(s)
+                        {totals.slips > 0 && ` · ${totals.slips} bulletin(s)`}
+                        {totals.warn > 0 && (
+                          <Badge tone="warning" className="ms-2">
+                            {totals.warn} à vérifier
+                          </Badge>
+                        )}
+                        {editable && <span className="block">Modifier une ligne après calcul remet la paie en saisie (à recalculer).</span>}
+                      </>
+                    }
+                  />
+                  {p.rows.length ? (
+                    <Table>
+                      <THead>
+                        <tr>
+                          <Th>Salarié</Th>
+                          {COLS.map((c) => (
+                            <Th key={c.key} className="px-1.5 text-end" title={c.title}>
+                              {c.label}
+                            </Th>
+                          ))}
+                          <Th className="px-1.5">Primes</Th>
+                          <Th className="text-end">Net</Th>
+                          <Th />
+                        </tr>
+                      </THead>
+                      <TBody>
+                        {p.rows.map((r) => (
+                          <VariablesRow key={r.employeeId} periodId={id} row={r} editable={editable} canSlip={can('payslips.read')} onSaved={setPeriod} />
+                        ))}
+                      </TBody>
+                    </Table>
+                  ) : (
+                    <EmptyState title="Aucun salarié dans cette paie" description="Complétez les fiches paie puis reprenez les salariés." />
+                  )}
+                </Card>
+              </div>
+
+              <Dialog
+                open={reopenOpen}
+                onOpenChange={setReopenOpen}
+                title="Rouvrir la paie"
+                description="Les bulletins sont supprimés et la paie revient en saisie. Le motif est inscrit au journal."
+                footer={
+                  <Button variant="danger" disabled={!reason.trim()} loading={reopen.isPending} onClick={() => reopen.mutate()}>
+                    Rouvrir
+                  </Button>
+                }
+              >
+                <FormError error={reopen.error} />
+                <Field label="Motif" htmlFor="r-reason" required>
+                  <Textarea id="r-reason" value={reason} onChange={(e) => setReason(e.target.value)} />
+                </Field>
+              </Dialog>
+            </>
+          );
+        }}
+      </QueryState>
+    </>
+  );
+}
