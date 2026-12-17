@@ -1,8 +1,9 @@
 # Texte de la vidéo de démonstration — version derja en lettres arabes
 
 Même vidéo que [DEMO_VIDEO_DERJA.md](DEMO_VIDEO_DERJA.md) (gestes à l'écran, préparation, personnages) :
-ici seulement le **texte parlé**, en derja tounsia écrite en lettres arabes. Les indications d'écran
-restent en français, entre crochets. Personnes et sociétés fictives, déjà saisies dans la suite.
+ici seulement le **texte parlé**, en derja tounsia écrite en lettres arabes ; les mots français
+(serre, récolte, facture…) restent en lettres latines, comme on les dit. Les indications d'écran
+sont en français, entre crochets. Personnes et sociétés fictives, déjà saisies dans la suite.
 
 ---
 
@@ -12,13 +13,13 @@ restent en français, entre crochets. Personnes et sociétés fictives, déjà s
 
 <div dir="rtl">
 
-عسلامة! اليوم باش نوريوكم Easy Suite، الـ ERP اللي خدمناه لـ Zina Fresh: شركة تخدم الطماطم الكرزية، عندها سيرات، ستاسيون متاع كوندسيونمون، وتصدّر لأوروبا.
+عسلامة! اليوم باش نوريوكم Easy Suite، الـ ERP اللي خدمناه لـ Zina Fresh: شركة تخدم الـ tomate cerise، عندها serres، station de conditionnement، وتصدّر لأوروبا.
 
-في بلاصة لوجيسيال واحد كبير ومعقّد، عنّا ستّة لوجيسيالات صغار، كل واحد يخدم وحدو: EasyRH للعملة، EasyAgri للسيرات والريكولت، EasyStock للماغازة، EasyPaie للخلاص، EasyCompta للحسابات، وEasyBI للإدارة.
+في بلاصة logiciel واحد كبير ومعقّد، عنّا ستّة logiciels صغار، كل واحد يخدم وحدو: EasyRH للعملة، EasyAgri للـ serres والـ récolte، EasyStock للـ magasin، EasyPaie للخلاص، EasyCompta للـ comptabilité، وEasyBI للـ direction.
 
-واللي يربطهم الكل هو EasyHub: كي تصير حاجة في لوجيسيال، المعلومة تمشي وحدها للوجيسيالات الأخرين. ما عادش نعاودو نكتبو نفس المعلومة زوز مرّات.
+واللي يربطهم الكل هو EasyHub: كي تصير حاجة في logiciel، الـ information تمشي وحدها للـ logiciels الأخرين. ما عادش نعاودو نكتبو نفس الـ information زوز مرّات.
 
-وكل شي محطوط على السيرفور متاع الشركة، موش عند حدّ آخر.
+وكل شي محطوط على الـ serveur متاع الشركة، موش عند حدّ آخر.
 
 </div>
 
@@ -28,11 +29,11 @@ restent en français, entre crochets. Personnes et sociétés fictives, déjà s
 
 <div dir="rtl">
 
-أوّل حاجة: إنترفاس وحدة. نحلّ البورتاي، نختار اللوجيسيال اللي باش نخدم بيه، وندخل بالكونت متاعي. كل واحد يشوف كان اللي عندو الحق فيه: الكونتابل ما تشوف كان الحسابات والخلاص، والشاف ديكيب يشوف الإكيب متاعو برك.
+أوّل حاجة: interface وحدة. نحلّ الـ portail، نختار الـ logiciel اللي باش نخدم بيه، وندخل بالـ compte متاعي. كل واحد يشوف كان اللي عندو الحق فيه: الـ comptable ما تشوف كان الـ comptabilité والـ paie، والـ chef d'équipe يشوف الـ équipe متاعو برك.
 
-وكان غلطت في المو دو باس، البورتاي يقلّي «e-mail ou mot de passe incorrect»، وكان حدّ حاول برشا مرّات، الكونت يتسكّر وحدو.
+وكان غلطت في الـ mot de passe، الـ portail يقلّي «e-mail ou mot de passe incorrect»، وكان حدّ حاول برشا مرّات، الـ compte يتسكّر وحدو.
 
-ومن داخل، البوطون «Easy Suite» يرجّعك للبورتاي باش تبدّل لوجيسيال.
+ومن داخل، الـ bouton «Easy Suite» يرجّعك للـ portail باش تبدّل logiciel.
 
 </div>
 
@@ -42,23 +43,23 @@ restent en français, entre crochets. Personnes et sociétés fictives, déjà s
 
 <div dir="rtl">
 
-في EasyRH عنّا العملة الكل: عشرين صالاريي، موزّعين على زوز سيتات، الفيرمة والستاسيون، وعلى الإكيبات: Serre 1، Serre 2، الفرز والكاليبراج، والأومبالاج متاع الإكسبور.
+في EasyRH عنّا العملة الكل: عشرين salarié، موزّعين على زوز sites، الـ ferme والـ station، وعلى الـ équipes: Serre 1، Serre 2، الـ tri والـ calibrage، والـ emballage export.
 
-هاذي أمال بن صالح، تلقّط الطماطم في Serre 1، كونترا سيزونيي. في الفيش متاعها عنّا الكونترا، البوست، الريجيم الفلاحي متاع الـ CNSS، والهابيليتاسيونات متاعها.
+هاذي أمال بن صالح، cueilleuse في Serre 1، contrat saisonnier. في الـ fiche متاعها عنّا الـ contrat، الـ poste، الـ régime agricole متاع الـ CNSS، والـ habilitations متاعها.
 
-توّا نشوفو الألارتات، وهنا الفايدة الحقيقية:
+توّا نشوفو الـ alertes، وهنا الفايدة الحقيقية:
 
-منير الطرابلسي، شاف دو رون، الفيزيت ميديكال متاعو فات وقتها. لازم يعمل فيزيت قبل ما يرجع للخدمة.
+منير الطرابلسي، chef de rang، الـ visite médicale متاعو فات وقتها. لازم يعمل visite قبل ما يرجع للخدمة.
 
-بلال مبروك، البرمي متاع الكلارك متاعو منتهي: ما عندوش الحق يسوق الكلارك في الستاسيون. وكان تصير أكسيدون، المسؤولية على الشركة.
+بلال مبروك، الـ permis متاع الـ chariot élévateur متاعو منتهي: ما عندوش الحق يسوق الـ chariot في الـ station. وكان يصير accident، الـ responsabilité على الشركة.
 
-أمال عندها الهابيليتاسيون متاع الرشّ بالدوا، قريب توفى: الأبليكاسيون تقلّنا قبل.
+أمال عندها الـ habilitation phytosanitaire، قريب توفى: الـ application تقلّنا قبل.
 
-وإيناس الرقيق، المسؤولة على الكاليتي، الأوديتور GLOBALG.A.P. متاعها باش يوفى، والكليون الألماني ما يقبلش السلعة بلا سرتيفيكا GLOBALG.A.P.
+وإيناس الرقيق، responsable qualité export، الـ certificat متاع auditeur GLOBALG.A.P. متاعها باش يوفى، والـ client الألماني ما يقبلش السلعة بلا certificat GLOBALG.A.P.
 
-يعني قبل ما تصير المشكلة، الأبليكاسيون تنبّهك.
+يعني قبل ما تصير المشكلة، الـ application تنبّهك.
 
-وكي نزيدو صالاريي جديد ولا نبدّلو كونترا في EasyRH، يتبعث وحدو لـ EasyAgri ولـ EasyPaie. حتى حدّ ما يعاود يكتب الإسم.
+وكي نزيدو salarié جديد ولا نبدّلو contrat في EasyRH، يتبعث وحدو لـ EasyAgri ولـ EasyPaie. حتى حدّ ما يعاود يكتب الإسم.
 
 </div>
 
@@ -68,9 +69,9 @@ restent en français, entre crochets. Personnes et sociétés fictives, déjà s
 
 <div dir="rtl">
 
-توّا نودخلو لـ EasyAgri، اللوجيسيال متاع محمد الفرجاني، شاف دو كولتور.
+توّا نودخلو لـ EasyAgri، الـ logiciel متاع محمد الفرجاني، chef de culture.
 
-عنّا أربعة سيرات. كل سيرة عندها سيكل: الفارييتي، الكومباني 2026-2027، والأوبجكتيف بالكيلو. S01 سريز حمراء، S02 سريز غراب، وS03 للباركيتات متاع ميتين وخمسين غرام.
+عنّا أربعة serres. كل serre عندها cycle: الـ variété، الـ campagne 2026-2027، والـ objectif بالكيلو. S01 cerise rouge، S02 cerise grappe، وS03 للـ barquettes متاع ميتين وخمسين غرام.
 
 </div>
 
@@ -78,11 +79,11 @@ restent en français, entre crochets. Personnes et sociétés fictives, déjà s
 
 <div dir="rtl">
 
-كل نهار، الشاف ديكيب يعبّي الفوي دو بوانتاج: شكون خدم، في أما سيرة، آش عمل، وقدّاش من ساعة. هاذي فوي الإكيب متاع Serre 1: أمال، نادية، وليد، كريم ومنير: خمسة سوايع ريكولت، وساعتين ونص تنحية ورق.
+كل نهار، الـ chef d'équipe يعبّي الـ feuille de pointage: شكون خدم، في أما serre، آش عمل، وقدّاش من ساعة. هاذي الـ feuille متاع الـ équipe Serre 1: أمال، نادية، وليد، كريم ومنير: خمسة سوايع récolte، وساعتين ونص effeuillage.
 
-كي تتفاليدا، تمشي وحدها لـ EasyPaie: الكونتابل ما عادش تحسب النهارات بيدها، وما عادش فمّا «أنا خدمت وما تحسبتليش».
+كي نعملولها validation، تمشي وحدها لـ EasyPaie: الـ comptable ما عادش تحسب النهارات بيدها، وما عادش فمّا «أنا خدمت وما تحسبتليش».
 
-وزادة ولّينا نعرفو قدّاش يكلّف كيلو الطماطم في كل سيرة، خاطر نعرفو قدّاش من ساعة تحطّت في كل سيرة.
+وزادة ولّينا نعرفو قدّاش يكلّف الكيلو متاع الطماطم في كل serre، خاطر نعرفو قدّاش من ساعة تحطّت في كل serre.
 
 </div>
 
@@ -90,9 +91,9 @@ restent en français, entre crochets. Personnes et sociétés fictives, déjà s
 
 <div dir="rtl">
 
-كاس حقيقي، ومهم برشا للإكسبور: سامي العياري رشّ الكبريت في Serre 3 ضدّ الأويديوم. البرودوي هذا عندو مدّة لازم تفوت قبل الريكولت: تلاثة أيّام. الأبليكاسيون تسجّل الترايتمون، وتمنع أي ريكولت في S03 قبل ما تفوت المدّة.
+كاس حقيقي، ومهم برشا للـ export: سامي العياري رشّ soufre في Serre 3 ضدّ الـ oïdium. الـ produit هذا عندو délai avant récolte، تلاثة أيّام. الـ application تسجّل الـ traitement، وتمنع أي récolte في S03 قبل ما يفوت الـ délai.
 
-علاش؟ خاطر كان الكليون في ألمانيا يلقى بقايا متاع دوا في الطماطم، يرجّع الكاميو الكل، وZina Fresh تخسر الكليون. هنا الأبليكاسيون تحمي الشركة.
+علاش؟ خاطر كان الـ client في ألمانيا يلقى résidus de pesticides في الطماطم، يرجّع الـ camion الكل، وZina Fresh تخسر الـ client. هنا الـ application تحمي الشركة.
 
 </div>
 
@@ -100,13 +101,13 @@ restent en français, entre crochets. Personnes et sociétés fictives, déjà s
 
 <div dir="rtl">
 
-كل قفص يتوزن في الباسكول: البرو، التار متاع الكاسات، والنات يخرج وحدو. كل لو عندو كود: نعرفو من أما سيرة ومن أما نهار. هاذي هي التراسابيليتي: كان كليون يشكي، نرجعو للسيرة وللنهار وللإكيب.
+كل caisse تتوزن في الـ bascule: الـ brut، الـ tare متاع الـ caisses، والـ net يخرج وحدو. كل lot عندو code: نعرفو من أما serre ومن أما نهار. هاذي هي الـ traçabilité: كان client يشكي، نرجعو للـ serre وللنهار وللـ équipe.
 
-ريم الماجري، كونترول كاليتي، تشوف اللو. هذا لو من S02 بلوكاتو: الطماطم المشقّقة أكثر من خمسة في المية، لازم الفرز يتعاود.
+ريم الماجري، contrôle qualité، تشوف الـ lot. هذا lot من S02 عملتلو blocage: الـ fissuration أكثر من خمسة في المية، لازم الـ tri يتعاود.
 
-وهذا لو متاع اليوم، كونفورم: الكاليبر واللون باهين. نليبيريوه.
+وهذا lot متاع اليوم، conforme: الـ calibre والـ couleur باهين. نعملولو libération.
 
-وشوف: كي ليبيريناه، EasyStock في الستاسيون عرف بيه، وحدو. توّا نمشيو نشوفو.
+وشوف: كي عملنالو libération، EasyStock في الـ station عرف بيه، وحدو. توّا نمشيو نشوفو.
 
 </div>
 
@@ -116,11 +117,11 @@ restent en français, entre crochets. Personnes et sociétés fictives, déjà s
 
 <div dir="rtl">
 
-EasyStock، اللوجيسيال متاع الهادي الغربي، الماغازيني.
+EasyStock، الـ logiciel متاع الهادي الغربي، magasinier.
 
-هاذوما اللوّات اللي جاو من EasyAgri: كل لو يوصل للديبو متاع الستاسيون «في الكارنتين»، يعني موجود أما ما نجموش نستعملوه، وكي ريم تليبيريه يولّي ديسبونيبل. اللي عملناه في EasyAgri دقيقة اللي فاتت، أهوكا هنا.
+هاذوما الـ lots اللي جاو من EasyAgri: كل lot يوصل للـ dépôt متاع الـ station «en quarantaine»، يعني موجود أما ما نجموش نستعملوه، وكي ريم تعملو libération يولّي disponible. اللي عملناه في EasyAgri دقيقة اللي فاتت، أهوكا هنا.
 
-حتى حدّ ما يكتب بون دونتري بيدو: الفلاحة والماغازة يحكيو مع بعضهم.
+حتى حدّ ما يكتب bon d'entrée بيدو: الـ ferme والـ magasin يحكيو مع بعضهم.
 
 </div>
 
@@ -128,11 +129,11 @@ EasyStock، اللوجيسيال متاع الهادي الغربي، الماغ
 
 <div dir="rtl">
 
-وهنا كاس آخر حقيقي: الباليتات الأوروبية قعدو خمسة وتلاثين، والمينيموم مية. الكرتون متاع الإكسبور خمسمية، والمينيموم تمنمية. الأبليكاسيون عطاتنا ألارت: كان ما نعدّيوش كوموند اليوم، غدوة الكاميو متاع روتردام ما ينجمش يخرج، خاطر ما فمّاش فاش نعبّيو.
+وهنا كاس آخر حقيقي: الـ palettes Europe قعدو خمسة وتلاثين، والـ minimum مية. الـ cartons export خمسمية، والـ minimum تمنمية. الـ application عطاتنا alerte: كان ما نعدّيوش commande اليوم، غدوة الـ camion متاع Rotterdam ما ينجمش يخرج، خاطر ما فمّاش فاش نعبّيو.
 
-نشوفو الفورنيسور العادي، Palettes Ben Arous، وEmballages du Cap Bon في نابل، ونعدّيو الكوموند.
+نشوفو الـ fournisseur العادي، Palettes Ben Arous، وEmballages du Cap Bon في نابل، ونعدّيو الـ commande.
 
-وكل خروج من الماغازة مكتوب: سماد للسقي متاع السيرات، بوردونات للتلقيح، كرتون للإكسبيديسيون. كل موفمون عندو سومو، إذن الحسابات تعرف قدّاش صرفنا.
+وكل sortie من الـ magasin مكتوبة: engrais للـ fertigation متاع الـ serres، bourdons للـ pollinisation، cartons للـ expédition. كل mouvement عندو prix، إذن الـ comptabilité تعرف قدّاش صرفنا.
 
 </div>
 
@@ -142,11 +143,11 @@ EasyStock، اللوجيسيال متاع الهادي الغربي، الماغ
 
 <div dir="rtl">
 
-البيع. هاذي فاكتورة لـ FreshEU Handel، كليون ألماني: طماطم كرزية فراك وغراب، بالأورو. الأبليكاسيون تحطّ الكور متاع الدينار متاع نهار الفاكتورة، والـ TVA صفر في المية خاطر إكسبور.
+البيع. هاذي facture لـ FreshEU Handel، client ألماني: tomate cerise en vrac وen grappe، بالـ euro. الـ application تحطّ الـ cours متاع الدينار متاع نهار الـ facture، والـ TVA صفر في المية خاطر export.
 
-وهاذي لـ MG Distribution، كليون تونسي: بالدينار، والـ TVA سبعة في المية.
+وهاذي لـ MG Distribution، client تونسي: بالدينار، والـ TVA سبعة في المية.
 
-وهاذي فاكتورة متاع اليوم، مازالت بروييون. نإيميتيوها... وتوّا تمشي وحدها لـ EasyCompta ولـ EasyBI.
+وهاذي facture متاع اليوم، مازالت brouillon. نعملولها émission... وتوّا تمشي وحدها لـ EasyCompta ولـ EasyBI.
 
 </div>
 
@@ -156,15 +157,15 @@ EasyStock، اللوجيسيال متاع الهادي الغربي، الماغ
 
 <div dir="rtl">
 
-EasyPaie، اللوجيسيال متاع سارة الخليفي، الكونتابل. هنا القانون التونسي: الـ CNSS بالريجيم الفلاحي للعملة في السيرات، وبالريجيم غير الفلاحي للبيرو والماغازة؛ الـ IRPP بالباريم متاع قانون المالية؛ والمساهمة الاجتماعية التضامنية.
+EasyPaie، الـ logiciel متاع سارة الخليفي، comptable. هنا القانون التونسي: الـ CNSS بالـ régime agricole للعملة في الـ serres، وبالـ régime non agricole للـ bureau والـ magasin؛ الـ IRPP بالـ barème متاع الـ loi de finances؛ والـ CSS، contribution sociale de solidarité.
 
-الصالارييات جاو من EasyRH، والنهارات متاع الخدمة جاو من البوانتاج متاع EasyAgri: سارة ما كتبتهم حتى مرّة.
+الـ salariés جاو من EasyRH، والنهارات متاع الخدمة جاو من الـ pointage متاع EasyAgri: سارة ما كتبتهم حتى مرّة.
 
-هذا بولتان أمال بن صالح: خلاصها بالنهار، النهارات اللي خدمتهم، الـ CNSS، والنات. كل شي محسوب ومفسّر.
+هذا الـ bulletin متاع أمال بن صالح: journalière، النهارات اللي خدمتهم، الـ CNSS، والـ net. كل شي محسوب ومفسّر.
 
-ديسمبر: عشرين صالاريي، النات اللي لازم يتخلّص ستّاش ألف وتلاث مية وخمسة وتلاثين دينار، والكوت الكل على الشركة اثنين وعشرين ألف وسبع مية وواحد وتلاثين دينار.
+Décembre: عشرين salarié، الـ net à payer ستّاش ألف وتلاث مية وخمسة وتلاثين دينار، والـ coût total على الشركة اثنين وعشرين ألف وسبع مية وواحد وتلاثين دينار.
 
-سارة تفيريفي، وتأبروفي... والإيكريتور متاع الخلاص تتعدّى وحدها للحسابات.
+سارة تعمل vérification، وتعمل approbation... والـ écriture متاع الـ paie تتعدّى وحدها للـ comptabilité.
 
 </div>
 
@@ -174,17 +175,17 @@ EasyPaie، اللوجيسيال متاع سارة الخليفي، الكونت�
 
 <div dir="rtl">
 
-وهنا الفايدة الكبيرة: الحسابات. سارة ما كتبت حتى إيكريتور بيدها.
+وهنا الفايدة الكبيرة: الـ comptabilité. سارة ما كتبت حتى écriture بيدها.
 
-الفاكتورة متاع FreshEU أهي: الكليون في الديبي، المبيعات والـ TVA في الكريدي، بالدينار، والمبلغ بالأورو والكور مكتوبين في الليبالي.
+الـ facture متاع FreshEU أهي: الـ client في الـ débit، الـ ventes والـ TVA في الـ crédit، بالدينار، والـ montant بالـ euro والـ cours مكتوبين في الـ libellé.
 
-الشراء متاع الكرتون والباليتات من EasyStock: إيكريتور متاع ستوك.
+الـ achat متاع الـ cartons والـ palettes من EasyStock: écriture de stock.
 
-والخلاص اللي أبروفيناه قبل شويّة: الصالير، الـ CNSS، والنات اللي لازم يتخلّص، كل كونت في بلاصتو.
+والـ paie اللي عملنالها approbation قبل شويّة: الـ salaires، الـ CNSS، والـ net à payer، كل compte في بلاصتو.
 
-وكان فمّا حاجة موش نورمال، كونت موش موجود ولا بياس ناقصة، تخرج في «Anomalies» باش سارة تصلّحها قبل الكلوتور.
+وكان فمّا حاجة موش normale، compte موش موجود ولا pièce ناقصة، تخرج في الـ «Anomalies» باش سارة تصلّحها قبل الـ clôture.
 
-البالونس، الغران ليفر، والكلوتور متاع البيريود: الإكسبير كونتابل ياخو كل شي واجد.
+الـ balance، الـ grand livre، والـ clôture متاع الـ période: الـ expert-comptable ياخو كل شي واجد.
 
 </div>
 
@@ -194,13 +195,13 @@ EasyPaie، اللوجيسيال متاع سارة الخليفي، الكونت�
 
 <div dir="rtl">
 
-الأخّر، EasyBI، للإدارة. هنا ما فمّا حتى سيزي: كل شي جاي من اللوجيسيالات الأخرين.
+الأخّر، EasyBI، للـ direction. هنا ما فمّا حتى saisie: كل شي جاي من الـ logiciels الأخرين.
 
 قدّاش لقّطنا من كيلو هالشهر، قدّاش يكلّف الكيلو، قدّاش بعنا وقدّاش ربحنا.
 
-والأحسن: الترزوريري. عنّا قريب ميتين ألف دينار عند الكليونات، منهم اثنين وأربعين ألف فات وقتهم. الإدارة تعرف شكون لازم تطالبو اليوم، من غير ما تستنّى الكونتابل.
+والأحسن: الـ trésorerie. عنّا قريب ميتين ألف دينار عند الـ clients، منهم اثنين وأربعين ألف فات وقتهم. الـ direction تعرف شكون لازم تطالبو اليوم، من غير ما تستنّى الـ comptable.
 
-وفي «Sources» نشوفو كان كل لوجيسيال يبعث المعلومة متاعو، في وقتها.
+وفي الـ «Sources» نشوفو كان كل logiciel يبعث الـ information متاعو، في وقتها.
 
 </div>
 
@@ -210,11 +211,11 @@ EasyPaie، اللوجيسيال متاع سارة الخليفي، الكونت�
 
 <div dir="rtl">
 
-يعني: الطماطم تلقّطت في سيرة، توزنت، ريم ليبيراتها، دخلت للماغازة، تباعت لألمانيا، العملة خذاو خلاصهم، والحسابات والإدارة عرفو كل شي. وحتى حدّ ما عاود كتب نفس المعلومة زوز مرّات.
+يعني: الطماطم تلقّطت في serre، توزنت، ريم عملتلها libération، دخلت للـ magasin، تباعت لألمانيا، العملة خذاو خلاصهم، والـ comptabilité والـ direction عرفو كل شي. وحتى حدّ ما عاود كتب نفس الـ information زوز مرّات.
 
-ستّة لوجيسيالات، كل واحد يخدم وحدو، وEasyHub يربطهم.
+ستّة logiciels، كل واحد يخدم وحدو، وEasyHub يربطهم.
 
-والداتا الكل على السيرفور متاع Zina Fresh، في الشركة.
+والـ données الكل على الـ serveur متاع Zina Fresh، في الشركة.
 
 Easy Suite. يعيشك، وإلى اللقاء!
 
