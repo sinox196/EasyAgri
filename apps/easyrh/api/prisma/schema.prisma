@@ -1,0 +1,255 @@
+// EasyRH — référentiel des personnes de Zina Fresh (base `easyrh`, propre à ce logiciel).
+// Client Prisma généré hors de node_modules/@prisma/client pour ne pas écraser celui d'EasyStock.
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  RH_ADMIN
+  RH_AGENT
+  CHEF_EQUIPE
+  DIRECTION
+}
+
+enum EmployeeStatus {
+  ACTIVE
+  SUSPENDED
+  LEFT
+}
+
+enum ContractType {
+  CDI
+  CDD
+  SAISONNIER
+  OCCASIONNEL
+  STAGE
+}
+
+enum PayRegime {
+  AGRICOLE
+  NON_AGRICOLE
+}
+
+enum OutboxStatus {
+  PENDING
+  PUBLISHED
+  FAILED
+}
+
+/// Comptes EasyRH (créés par l'administrateur, mot de passe provisoire à changer).
+model User {
+  id                 String    @id @default(uuid()) @db.Uuid
+  email              String    @unique
+  fullName           String
+  passwordHash       String
+  role               UserRole
+  isActive           Boolean   @default(true)
+  mustChangePassword Boolean   @default(true)
+  failedLogins       Int       @default(0)
+  lockedUntil        DateTime? @db.Timestamptz(3)
+  lastLoginAt        DateTime? @db.Timestamptz(3)
+  createdAt          DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime  @updatedAt @db.Timestamptz(3)
+
+  sessions Session[]
+  ledTeams Team[]
+
+  @@map("users")
+}
+
+/// Session = famille de refresh tokens. Rejouer un token déjà utilisé révoque toute la famille.
+model Session {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @db.Uuid
+  refreshHash String    @unique
+  expiresAt   DateTime  @db.Timestamptz(3)
+  revokedAt   DateTime? @db.Timestamptz(3)
+  ip          String?
+  userAgent   String?
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  rotatedAt   DateTime? @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+/// Refresh tokens déjà échangés : leur réutilisation signale un vol.
+model UsedRefreshToken {
+  hash      String   @id
+  sessionId String   @db.Uuid
+  usedAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([sessionId])
+  @@map("used_refresh_tokens")
+}
+
+model Site {
+  id        String   @id @default(uuid()) @db.Uuid
+  code      String   @unique
+  name      String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  teams     Team[]
+  employees EmployeeSite[]
+
+  @@map("sites")
+}
+
+model Team {
+  id           String   @id @default(uuid()) @db.Uuid
+  code         String   @unique
+  name         String
+  siteId       String   @db.Uuid
+  leaderUserId String?  @db.Uuid
+  isActive     Boolean  @default(true)
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  site      Site       @relation(fields: [siteId], references: [id])
+  leader    User?      @relation(fields: [leaderUserId], references: [id])
+  employees Employee[]
+
+  @@map("teams")
+}
+
+model Employee {
+  id            String         @id @default(uuid()) @db.Uuid
+  matricule     String         @unique
+  firstName     String
+  lastName      String
+  status        EmployeeStatus @default(ACTIVE)
+  teamId        String?        @db.Uuid
+  hiredOn       DateTime       @db.Date
+  leftOn        DateTime?      @db.Date
+  statusReason  String?
+  /// Identifiant opaque imprimé dans le QR du badge (aucune donnée personnelle).
+  badgeToken    String         @unique
+  badgeIssuedAt DateTime       @default(now()) @db.Timestamptz(3)
+  version       Int            @default(1)
+  createdAt     DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime       @updatedAt @db.Timestamptz(3)
+
+  team           Team?           @relation(fields: [teamId], references: [id])
+  sites          EmployeeSite[]
+  contracts      Contract[]
+  qualifications Qualification[]
+  identity       Identity?
+
+  @@index([status])
+  @@index([teamId])
+  @@index([lastName, firstName])
+  @@map("employees")
+}
+
+model EmployeeSite {
+  employeeId String @db.Uuid
+  siteId     String @db.Uuid
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  site     Site     @relation(fields: [siteId], references: [id])
+
+  @@id([employeeId, siteId])
+  @@map("employee_sites")
+}
+
+/// Historique des contrats : on ajoute, on ne réécrit pas.
+model Contract {
+  id          String       @id @default(uuid()) @db.Uuid
+  employeeId  String       @db.Uuid
+  type        ContractType
+  payRegime   PayRegime
+  position    String
+  startOn     DateTime     @db.Date
+  endOn       DateTime?    @db.Date
+  weeklyHours Decimal?     @db.Decimal(4, 2)
+  note        String?
+  createdById String?      @db.Uuid
+  createdAt   DateTime     @default(now()) @db.Timestamptz(3)
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([employeeId, startOn])
+  @@index([endOn])
+  @@map("contracts")
+}
+
+/// Données personnelles sensibles : accès restreint (identity.read) et chaque lecture est journalisée.
+model Identity {
+  employeeId       String    @id @db.Uuid
+  cin              String?
+  cnssNumber       String?
+  birthDate        DateTime? @db.Date
+  phone            String?
+  address          String?
+  emergencyContact String?
+  updatedAt        DateTime  @updatedAt @db.Timestamptz(3)
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@map("identities")
+}
+
+/// Habilitations et aptitudes, avec échéance (alertes J-30 / J-7).
+model Qualification {
+  id         String    @id @default(uuid()) @db.Uuid
+  employeeId String    @db.Uuid
+  code       String
+  label      String
+  issuedOn   DateTime? @db.Date
+  validUntil DateTime? @db.Date
+  note       String?
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @db.Timestamptz(3)
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@index([validUntil])
+  @@index([employeeId])
+  @@map("qualifications")
+}
+
+/// Journal d'audit (ajout seul) : auteur, horodatage, action, champs modifiés.
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String?  @db.Uuid
+  action     String
+  entityType String
+  entityId   String?
+  data       Json?
+  ip         String?
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+/// Outbox transactionnelle relayée vers EasyHub (même structure dans chaque logiciel, voir @easy/suite-node).
+model OutboxEvent {
+  id            String       @id @default(uuid()) @db.Uuid
+  topic         String
+  version       Int
+  subject       String
+  payload       Json
+  actorId       String?      @db.Uuid
+  occurredAt    DateTime     @db.Timestamptz(3)
+  createdAt     DateTime     @default(now()) @db.Timestamptz(3)
+  status        OutboxStatus @default(PENDING)
+  attempts      Int          @default(0)
+  nextAttemptAt DateTime     @default(now()) @db.Timestamptz(3)
+  lastError     String?
+  publishedAt   DateTime?    @db.Timestamptz(3)
+  hubSeq        BigInt?
+
+  @@index([status, nextAttemptAt, createdAt])
+  @@map("outbox_events")
+}

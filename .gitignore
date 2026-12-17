@@ -27,3 +27,6 @@ dump.rdb
 # Easy Suite — serveur local
 infra/.env
 infra/backups/
+
+# Client Prisma EasyRH (généré par prisma generate)
+apps/easyrh/api/generated/

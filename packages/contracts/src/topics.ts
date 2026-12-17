@@ -73,10 +73,10 @@ export const rhEmployeeUpserted = topic({
   producer: 'easyrh',
   consumers: ['easypaie', 'easyagri'],
   sensitivity: 'restricted',
-  status: 'planned',
+  status: 'live',
   description:
-    "Création ou mise à jour d'un dossier salarié (matricule, statut, contrat, sites autorisés). " +
-    "Ni CIN, ni CNSS, ni pièces justificatives : ces données restent dans EasyRH.",
+    "Création ou mise à jour d'un dossier salarié (matricule, statut, contrat en cours, sites, badge, habilitations). " +
+    "Ni CIN, ni CNSS, ni coordonnées : ces données restent dans EasyRH. Toujours l'état complet du dossier (le dernier reçu fait foi).",
   payload: z.object({
     employeeId: z.uuid(),
     matricule: z.string().min(1),
@@ -84,10 +84,15 @@ export const rhEmployeeUpserted = topic({
     status: z.enum(['ACTIVE', 'SUSPENDED', 'LEFT']),
     contractType: z.string().min(1),
     payRegime: z.string().min(1),
-    siteIds: z.array(z.string()),
+    /** Codes des sites autorisés (FERME, STATION…), communs à tous les logiciels. */
+    siteCodes: z.array(z.string().min(1)),
     teamCode: z.string().nullable(),
     hiredOn: day,
     leftOn: day.nullable(),
+    /** Contenu opaque du QR du badge : EasyAgri terrain retrouve la personne en le scannant. */
+    badgeToken: z.string().min(16),
+    /** Habilitations (ex. APPLICATION_PHYTO) et leur échéance, pour bloquer une affectation non habilitée. */
+    qualifications: z.array(z.object({ code: z.string().min(1), validUntil: day.nullable() })),
   }),
 });
 
