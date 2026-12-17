@@ -1,0 +1,321 @@
+// EasyPaie — paie de Zina Fresh (base `easypaie`, propre à ce logiciel).
+// Client Prisma généré hors de node_modules/@prisma/client pour ne pas écraser celui des autres logiciels.
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  PAIE_ADMIN
+  PAIE_AGENT
+  DIRECTION
+  COMPTABLE
+}
+
+enum OutboxStatus {
+  PENDING
+  PUBLISHED
+  FAILED
+}
+
+enum EmployeeSource {
+  EASYRH
+  MANUEL
+}
+
+enum PayMode {
+  MENSUEL
+  JOURNALIER
+  HORAIRE
+}
+
+enum CnssRegime {
+  RSNA
+  RSAA
+  RSA
+}
+
+enum PeriodStatus {
+  DRAFT
+  CALCULATED
+  PREPARED
+  APPROVED
+}
+
+enum VariableSource {
+  MANUEL
+  EASYAGRI
+}
+
+/// Comptes EasyPaie (créés par l'administrateur, mot de passe provisoire à changer).
+model User {
+  id                 String    @id @default(uuid()) @db.Uuid
+  email              String    @unique
+  fullName           String
+  passwordHash       String
+  role               UserRole
+  isActive           Boolean   @default(true)
+  mustChangePassword Boolean   @default(true)
+  failedLogins       Int       @default(0)
+  lockedUntil        DateTime? @db.Timestamptz(3)
+  lastLoginAt        DateTime? @db.Timestamptz(3)
+  createdAt          DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime  @updatedAt @db.Timestamptz(3)
+
+  sessions Session[]
+
+  @@map("users")
+}
+
+/// Session = famille de refresh tokens. Rejouer un token déjà utilisé révoque toute la famille.
+model Session {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @db.Uuid
+  refreshHash String    @unique
+  expiresAt   DateTime  @db.Timestamptz(3)
+  revokedAt   DateTime? @db.Timestamptz(3)
+  ip          String?
+  userAgent   String?
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  rotatedAt   DateTime? @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+/// Refresh tokens déjà échangés : leur réutilisation signale un vol.
+model UsedRefreshToken {
+  hash      String   @id
+  sessionId String   @db.Uuid
+  usedAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([sessionId])
+  @@map("used_refresh_tokens")
+}
+
+/// Journal d'audit (ajout seul) : auteur, horodatage, action, champs modifiés.
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String?  @db.Uuid
+  action     String
+  entityType String
+  entityId   String?
+  data       Json?
+  ip         String?
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+/// Outbox transactionnelle relayée vers EasyHub (même structure dans chaque logiciel, voir @easy/suite-node).
+model OutboxEvent {
+  id            String       @id @default(uuid()) @db.Uuid
+  topic         String
+  version       Int
+  subject       String
+  payload       Json
+  actorId       String?      @db.Uuid
+  occurredAt    DateTime     @db.Timestamptz(3)
+  createdAt     DateTime     @default(now()) @db.Timestamptz(3)
+  status        OutboxStatus @default(PENDING)
+  attempts      Int          @default(0)
+  nextAttemptAt DateTime     @default(now()) @db.Timestamptz(3)
+  lastError     String?
+  publishedAt   DateTime?    @db.Timestamptz(3)
+  hubSeq        BigInt?
+
+  @@index([status, nextAttemptAt, createdAt])
+  @@map("outbox_events")
+}
+
+/// Salariés connus de la paie : copie de `rh.employee.upserted` (EasyRH fait foi) ou saisie manuelle
+/// si EasyRH n'est pas relié. Ni CIN ni coordonnées.
+model Employee {
+  id           String         @id @db.Uuid
+  matricule    String         @unique
+  displayName  String
+  status       String
+  contractType String
+  payRegime    String
+  siteCodes    String[]
+  teamCode     String?
+  hiredOn      DateTime       @db.Date
+  leftOn       DateTime?      @db.Date
+  source       EmployeeSource
+  rhSyncedAt   DateTime?      @db.Timestamptz(3)
+  createdAt    DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime       @updatedAt @db.Timestamptz(3)
+
+  profile   PayProfile?
+  variables PayVariable[]
+  payslips  Payslip[]
+  workDays  WorkDay[]
+
+  @@index([status])
+  @@map("employees")
+}
+
+/// Fiche paie : rémunération, situation familiale, régime CNSS, RIB. Données propres à EasyPaie.
+model PayProfile {
+  employeeId   String     @id @db.Uuid
+  payMode      PayMode
+  baseSalary   Decimal?   @db.Decimal(12, 3)
+  dailyRate    Decimal?   @db.Decimal(12, 3)
+  hourlyRate   Decimal?   @db.Decimal(12, 3)
+  weeklyHours  Int        @default(48)
+  cnssRegime   CnssRegime
+  headOfFamily Boolean    @default(false)
+  children     Int        @default(0)
+  cnssNumber   String?
+  rib          String?
+  bank         String?
+  version      Int        @default(1)
+  updatedById  String?    @db.Uuid
+  updatedAt    DateTime   @updatedAt @db.Timestamptz(3)
+
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@map("pay_profiles")
+}
+
+/// Barème versionné par date d'effet (CNSS, IRPP, CSS, SMIG/SMAG). Jamais modifié une fois utilisé.
+model Bareme {
+  id            String   @id @default(uuid()) @db.Uuid
+  effectiveFrom DateTime @unique @db.Date
+  label         String
+  params        Json
+  createdById   String?  @db.Uuid
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+
+  periods PayPeriod[]
+
+  @@map("baremes")
+}
+
+/// Période de paie mensuelle. Saisie → calcul → préparation (1re validation) → approbation (2e, autre personne).
+model PayPeriod {
+  id           String       @id @default(uuid()) @db.Uuid
+  month        String       @unique
+  status       PeriodStatus @default(DRAFT)
+  baremeId     String       @db.Uuid
+  calculatedAt DateTime?    @db.Timestamptz(3)
+  preparedById String?      @db.Uuid
+  preparedAt   DateTime?    @db.Timestamptz(3)
+  approvedById String?      @db.Uuid
+  approvedAt   DateTime?    @db.Timestamptz(3)
+  headcount    Int          @default(0)
+  gross        Decimal      @default(0) @db.Decimal(14, 3)
+  net          Decimal      @default(0) @db.Decimal(14, 3)
+  employerCost Decimal      @default(0) @db.Decimal(14, 3)
+  /// Retour d'EasyCompta (compta.document.status).
+  comptaStatus String?
+  comptaNumber String?
+  comptaReason String?
+  createdAt    DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime     @updatedAt @db.Timestamptz(3)
+
+  bareme    Bareme        @relation(fields: [baremeId], references: [id])
+  variables PayVariable[]
+  payslips  Payslip[]
+
+  @@map("pay_periods")
+}
+
+/// Éléments variables du mois pour un salarié (pointage EasyAgri ou saisie).
+model PayVariable {
+  id              String         @id @default(uuid()) @db.Uuid
+  periodId        String         @db.Uuid
+  employeeId      String         @db.Uuid
+  daysWorked      Decimal        @default(0) @db.Decimal(6, 2)
+  hoursWorked     Decimal        @default(0) @db.Decimal(7, 2)
+  absenceDays     Decimal        @default(0) @db.Decimal(6, 2)
+  overtimeNormal  Decimal        @default(0) @db.Decimal(6, 2)
+  overtimeSpecial Decimal        @default(0) @db.Decimal(6, 2)
+  advance         Decimal        @default(0) @db.Decimal(12, 3)
+  items           Json           @default("[]")
+  source          VariableSource @default(MANUEL)
+  updatedById     String?        @db.Uuid
+  updatedAt       DateTime       @updatedAt @db.Timestamptz(3)
+
+  period   PayPeriod @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  employee Employee  @relation(fields: [employeeId], references: [id])
+
+  @@unique([periodId, employeeId])
+  @@map("pay_variables")
+}
+
+/// Bulletin calculé : résultat complet du moteur + totaux en colonnes pour les états.
+model Payslip {
+  id           String    @id @default(uuid()) @db.Uuid
+  periodId     String    @db.Uuid
+  employeeId   String    @db.Uuid
+  regime       CnssRegime
+  siteCode     String?
+  teamCode     String?
+  gross        Decimal   @db.Decimal(12, 3)
+  cnssBase     Decimal   @db.Decimal(12, 3)
+  cnssEmployee Decimal   @db.Decimal(12, 3)
+  irpp         Decimal   @db.Decimal(12, 3)
+  css          Decimal   @db.Decimal(12, 3)
+  net          Decimal   @db.Decimal(12, 3)
+  cnssEmployer Decimal   @db.Decimal(12, 3)
+  employerCost Decimal   @db.Decimal(12, 3)
+  hours        Decimal   @db.Decimal(8, 2)
+  result       Json
+  /// Copie de la fiche et des variables utilisées (le bulletin reste lisible si la fiche change).
+  snapshot     Json
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+
+  period   PayPeriod @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  employee Employee  @relation(fields: [employeeId], references: [id])
+
+  @@unique([periodId, employeeId])
+  @@map("payslips")
+}
+
+/// Journée validée reçue d'EasyAgri (`agri.work.validated`) : base de la prépaie.
+model WorkDay {
+  id          String   @id @default(uuid()) @db.Uuid
+  employeeId  String   @db.Uuid
+  workDate    DateTime @db.Date
+  hours       Decimal  @db.Decimal(6, 2)
+  segments    Json
+  validatedBy String
+  eventId     String   @db.Uuid
+  receivedAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  employee Employee @relation(fields: [employeeId], references: [id])
+
+  @@unique([employeeId, workDate])
+  @@index([workDate])
+  @@map("work_days")
+}
+
+/// Événements reçus d'EasyHub (idempotence, voir @easy/suite-node InboxConsumer).
+model InboxEvent {
+  eventId    String    @id @db.Uuid
+  seq        BigInt
+  topic      String
+  version    Int
+  source     String
+  subject    String
+  payload    Json
+  status     String
+  error      String?
+  receivedAt DateTime  @default(now()) @db.Timestamptz(3)
+  appliedAt  DateTime? @db.Timestamptz(3)
+
+  @@index([status])
+  @@index([seq])
+  @@map("inbox_events")
+}

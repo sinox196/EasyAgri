@@ -208,7 +208,7 @@ export const paiePeriodApproved = topic({
   producer: 'easypaie',
   consumers: ['easycompta', 'easyagri', 'easybi'],
   sensitivity: 'normal',
-  status: 'planned',
+  status: 'live',
   description:
     "Période de paie approuvée (double validation). Totaux et coût employeur ventilé par centre de coût / " +
     "cycle uniquement : aucun montant individuel ne quitte EasyPaie par le hub.",
