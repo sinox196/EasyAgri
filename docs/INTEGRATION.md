@@ -24,7 +24,7 @@ Montants et quantités : **texte décimal** (`"3600.000"`, `"0.120000"`), jamais
 | Sujet | Producteur | Consommateurs | Sensibilité | Statut |
 |---|---|---|---|---|
 | `stock.movement.posted` | EasyStock | EasyCompta, EasyAgri, EasyBI | normal | **live** |
-| `rh.employee.upserted` | EasyRH | EasyPaie, EasyAgri | restricted | planned |
+| `rh.employee.upserted` | EasyRH | EasyPaie, EasyAgri | restricted | **live** |
 | `agri.harvest.lot.received` | EasyAgri | EasyStock, EasyBI | normal | planned |
 | `agri.lot.status_changed` | EasyAgri | EasyStock, EasyBI | normal | planned |
 | `agri.work.validated` | EasyAgri | EasyPaie | restricted | planned |

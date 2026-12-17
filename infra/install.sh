@@ -12,41 +12,76 @@ command -v docker >/dev/null || fail "Docker n'est pas installé (https://docs.d
 docker compose version >/dev/null 2>&1 || fail "Le plugin « docker compose » est requis."
 command -v openssl >/dev/null || fail "openssl est requis pour générer les secrets."
 
+env_get() { sed -n "s/^$1=//p" .env | tail -1; }
+
+SECRETS="POSTGRES_PASSWORD EASYSTOCK_DB_PASSWORD EASYHUB_DB_PASSWORD EASYRH_DB_PASSWORD HUB_KEY_EASYSTOCK HUB_KEY_EASYRH HUB_ADMIN_KEY EASYSTOCK_JWT_SECRET EASYRH_JWT_SECRET"
 if [ ! -f .env ]; then
   say "Génération de infra/.env (secrets aléatoires, lisibles par root uniquement)"
   cp .env.example .env
-  for var in POSTGRES_PASSWORD EASYSTOCK_DB_PASSWORD EASYHUB_DB_PASSWORD HUB_KEY_EASYSTOCK HUB_ADMIN_KEY EASYSTOCK_JWT_SECRET; do
-    sed -i "s/^$var=\$/$var=$(openssl rand -hex 24)/" .env
-  done
   printf "Nom ou IP du serveur sur le réseau local [zina.local] : "
   read -r name || true
   [ -n "${name:-}" ] && sed -i "s/^SERVER_NAME=.*/SERVER_NAME=$name/" .env
-  chmod 600 .env
 fi
+# Secrets manquants (première installation, ou logiciel ajouté depuis) : générés, jamais écrasés.
+for var in $SECRETS; do
+  if [ -z "$(env_get "$var")" ]; then
+    if grep -q "^$var=" .env; then sed -i "s/^$var=\$/$var=$(openssl rand -hex 24)/" .env
+    else echo "$var=$(openssl rand -hex 24)" >> .env; fi
+  fi
+done
+chmod 600 .env
 mkdir -p backups
+
+say "Base de données"
+docker compose up -d postgres
+until docker compose exec -T postgres pg_isready -U postgres >/dev/null 2>&1; do sleep 2; done
+# Sur un serveur déjà en service, crée les bases des logiciels ajoutés depuis l'installation.
+ensure_db() {
+  db="$1"; pw="$(env_get "$2")"
+  if ! docker compose exec -T postgres psql -U postgres -tAc "SELECT 1 FROM pg_database WHERE datname='$db'" | grep -q 1; then
+    echo "  création de la base $db"
+    docker compose exec -T postgres psql -U postgres -v ON_ERROR_STOP=1 \
+      -c "CREATE ROLE $db LOGIN PASSWORD '$pw'" -c "CREATE DATABASE $db OWNER $db" -c "REVOKE ALL ON DATABASE $db FROM PUBLIC" >/dev/null
+  fi
+}
+ensure_db easystock EASYSTOCK_DB_PASSWORD
+ensure_db easyhub EASYHUB_DB_PASSWORD
+ensure_db easyrh EASYRH_DB_PASSWORD
 
 say "Construction et démarrage des services (plusieurs minutes la première fois)"
 docker compose up -d --build
 
-say "Attente d'EasyStock"
-i=0
-until docker compose exec -T stock-api node -e "fetch('http://localhost:4000/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" 2>/dev/null; do
-  i=$((i + 1)); [ "$i" -lt 60 ] || fail "EasyStock ne répond pas : docker compose logs stock-api"
-  sleep 5
-done
+wait_api() {
+  service="$1"; port="$2"; i=0
+  until docker compose exec -T "$service" node -e "fetch('http://localhost:$port/api/v1/health').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))" 2>/dev/null; do
+    i=$((i + 1)); [ "$i" -lt 60 ] || fail "$service ne répond pas : docker compose logs $service"
+    sleep 5
+  done
+}
+say "Attente d'EasyStock et d'EasyRH"
+wait_api stock-api 4000
+wait_api rh-api 4200
 
-if ! docker compose exec -T postgres psql -U postgres -d easystock -tAc "SELECT 1 FROM organizations WHERE slug='zina-fresh'" | grep -q 1; then
-  say "Mise en service : compte administrateur de Zina Fresh"
+ask_admin() {
+  [ -n "${admin_email:-}" ] && return
+  say "Mise en service : compte administrateur de Zina Fresh (le même pour chaque logiciel)"
   printf "E-mail de l'administrateur : "; read -r admin_email
   stty -echo 2>/dev/null || true
   printf "Mot de passe (12 caractères minimum) : "; read -r admin_password; echo
   stty echo 2>/dev/null || true
+}
+if ! docker compose exec -T postgres psql -U postgres -d easystock -tAc "SELECT 1 FROM organizations WHERE slug='zina-fresh'" | grep -q 1; then
+  ask_admin
   docker compose exec -T -e ZINA_ADMIN_EMAIL="$admin_email" -e ZINA_ADMIN_PASSWORD="$admin_password" stock-api node dist/cli/setup-zina.js
 fi
+if ! docker compose exec -T postgres psql -U postgres -d easyrh -tAc "SELECT 1 FROM users LIMIT 1" | grep -q 1; then
+  ask_admin
+  docker compose exec -T -e ZINA_ADMIN_EMAIL="$admin_email" -e ZINA_ADMIN_PASSWORD="$admin_password" rh-api node dist/cli/setup-rh.js
+fi
 
-env_get() { sed -n "s/^$1=//p" .env | tail -1; }
 SERVER_NAME=$(env_get SERVER_NAME); BACKUP_HOUR=$(env_get BACKUP_HOUR); BACKUP_DIR=$(env_get BACKUP_DIR)
 say "Easy Suite prête"
 echo "  Portail   : http://${SERVER_NAME}"
 echo "  EasyStock : http://${SERVER_NAME}:8101"
+echo "  EasyRH    : http://${SERVER_NAME}:8105"
 echo "  Sauvegardes quotidiennes à ${BACKUP_HOUR}h dans infra/${BACKUP_DIR#./} — à copier aussi hors du serveur."

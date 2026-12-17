@@ -7,6 +7,7 @@ import { Providers } from '@/providers';
 export const metadata: Metadata = {
   title: { default: 'EasyRH', template: '%s · EasyRH' },
   description: 'Zina Fresh — ressources humaines',
+  icons: { icon: '/icon.svg' },
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

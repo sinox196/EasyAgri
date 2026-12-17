@@ -1,7 +1,7 @@
 [
   { "id": "easystock", "name": "EasyStock", "domain": "Gestion de stock", "derja": "المخزن", "port": 8101, "status": "live", "phase": 1,
     "description": "Intrants, emballages, produits frais : réceptions, sorties, lots FEFO, inventaires, achats." },
-  { "id": "easyrh", "name": "EasyRH", "domain": "Ressources humaines", "derja": "شؤون العملة", "port": 8105, "status": "planned", "phase": 2,
+  { "id": "easyrh", "name": "EasyRH", "domain": "Ressources humaines", "derja": "شؤون العملة", "port": 8105, "status": "live", "phase": 2,
     "description": "Dossiers salariés, contrats, équipes, habilitations et badges." },
   { "id": "easyagri", "name": "EasyAgri", "domain": "ERP agricole", "derja": "الفلاحة و المحطة", "port": 8102, "status": "planned", "phase": 2,
     "description": "Serres et cycles, pointage, pesées, lots, station, qualité, commandes export." },

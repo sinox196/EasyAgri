@@ -6,6 +6,7 @@
 # Accès depuis le réseau de l'entreprise (remplacer SERVEUR par l'IP ou le nom du serveur) :
 #   http://SERVEUR        portail Easy Suite
 #   http://SERVEUR:8101   EasyStock (web + API de l'application mobile)
+#   http://SERVEUR:8105   EasyRH
 name: easy-suite
 
 x-common: &common
@@ -27,6 +28,7 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?définir POSTGRES_PASSWORD dans infra/.env}
       EASYSTOCK_DB_PASSWORD: ${EASYSTOCK_DB_PASSWORD:?}
       EASYHUB_DB_PASSWORD: ${EASYHUB_DB_PASSWORD:?}
+      EASYRH_DB_PASSWORD: ${EASYRH_DB_PASSWORD:?}
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./postgres:/docker-entrypoint-initdb.d:ro
@@ -59,16 +61,17 @@ services:
       <<: *tz
       DATABASE_URL: postgresql://easyhub:${EASYHUB_DB_PASSWORD}@postgres:5432/easyhub
       # Une clé par logiciel connecté. Ajouter la clé d'un logiciel à sa mise en service.
-      HUB_KEYS: easystock=${HUB_KEY_EASYSTOCK:?}
+      HUB_KEYS: easystock=${HUB_KEY_EASYSTOCK:?},easyrh=${HUB_KEY_EASYRH:?}
       HUB_ADMIN_KEY: ${HUB_ADMIN_KEY:?}
 
   gateway:
     <<: *common
     image: caddy:2
-    depends_on: [hub, stock-web]
+    depends_on: [hub, stock-web, rh-web]
     ports:
       - "80:80"
       - "8101:8101"
+      - "8105:8105"
     volumes:
       - ./gateway/Caddyfile:/etc/caddy/Caddyfile:ro
       - ../platform/portal:/srv/portal:ro
@@ -134,6 +137,37 @@ services:
     <<: *common
     build: ../apps/easystock/ai
     image: easy/stock-ai:local
+
+  # ───────────── EasyRH ─────────────
+  rh-api:
+    <<: *common
+    init: true
+    build: { context: .., dockerfile: infra/docker/rh-api.Dockerfile }
+    image: easy/rh-api:local
+    depends_on:
+      postgres: { condition: service_healthy }
+    environment:
+      <<: *tz
+      NODE_ENV: production
+      DATABASE_URL: postgresql://easyrh:${EASYRH_DB_PASSWORD}@postgres:5432/easyrh?schema=public
+      JWT_ACCESS_SECRET: ${EASYRH_JWT_SECRET:?}
+      CORS_ORIGINS: http://${SERVER_NAME:-zina.local}:8105
+      COOKIE_SECURE: ${COOKIE_SECURE:-false}
+      # Identifiant commun de la société dans toute la suite (même valeur que le slug EasyStock).
+      COMPANY_ID: zina-fresh
+      MATRICULE_PREFIX: ZF
+      HUB_URL: http://hub:4100
+      HUB_API_KEY: ${HUB_KEY_EASYRH}
+
+  rh-web:
+    <<: *common
+    init: true
+    build: { context: .., dockerfile: infra/docker/rh-web.Dockerfile }
+    image: easy/rh-web:local
+    depends_on: [rh-api]
+    environment:
+      <<: *tz
+      API_URL: http://rh-api:4200
 
 volumes:
   pgdata:

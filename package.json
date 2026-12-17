@@ -2,16 +2,16 @@
   "name": "easy-suite",
   "private": true,
   "version": "0.1.0",
-  "description": "Easy Suite \u2014 ERP local de Zina Fresh (EasyStock, EasyAgri, EasyCompta, EasyPaie, EasyRH, EasyBI)",
+  "description": "Easy Suite — ERP local de Zina Fresh (EasyStock, EasyAgri, EasyCompta, EasyPaie, EasyRH, EasyBI)",
   "packageManager": "pnpm@10.28.0",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
-    "build:packages": "pnpm -r --filter \"./packages/**\" build && pnpm --filter @easy/hub build",
+    "build:packages": "pnpm -r --filter \"./packages/**\" build && pnpm --filter @easy/rh-shared build && pnpm --filter @easy/hub build",
     "build": "pnpm build:packages && pnpm -r --filter \"./platform/**\" --filter \"./apps/**\" --filter \"!@easy/stock-mobile\" build",
     "typecheck": "pnpm -r typecheck",
-    "test": "pnpm -r --filter \"./packages/**\" --filter \"./platform/**\" test && pnpm --filter @easy/stock-mobile test",
+    "test": "pnpm -r --filter \"./packages/**\" --filter \"./platform/**\" --filter @easy/rh-shared test && pnpm --filter @easy/stock-mobile test",
     "dev:hub": "pnpm --filter @easy/hub dev",
     "stock:dev:api": "pnpm --filter @easy/stock-api dev",
     "stock:dev:web": "pnpm --filter @easy/stock-web dev",
@@ -19,6 +19,11 @@
     "stock:db:migrate": "pnpm --filter @easy/stock-api prisma:migrate",
     "stock:db:seed": "pnpm --filter @easy/stock-api seed",
     "stock:setup:zina": "pnpm --filter @easy/stock-api setup:zina",
-    "stock:test:e2e": "pnpm --filter @easy/stock-api test:e2e"
+    "stock:test:e2e": "pnpm --filter @easy/stock-api test:e2e",
+    "rh:dev:api": "pnpm --filter @easy/rh-api dev",
+    "rh:dev:web": "pnpm --filter @easy/rh-web dev",
+    "rh:db:migrate": "pnpm --filter @easy/rh-api prisma:migrate",
+    "rh:setup:zina": "pnpm --filter @easy/rh-api setup:zina",
+    "rh:test:e2e": "pnpm --filter @easy/rh-api test:e2e"
   }
 }

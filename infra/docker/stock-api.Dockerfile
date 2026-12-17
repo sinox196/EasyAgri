@@ -10,7 +10,7 @@ COPY packages ./packages
 COPY platform/hub ./platform/hub
 COPY apps/easystock/api ./apps/easystock/api
 RUN pnpm install --frozen-lockfile --filter @easy/stock-api...
-RUN pnpm --filter "./packages/shared" --filter "./packages/i18n" --filter "./packages/contracts" build \
+RUN pnpm --filter "./packages/shared" --filter "./packages/i18n" --filter "./packages/contracts" --filter "./packages/suite-node" build \
  && pnpm --filter @easy/stock-api exec prisma generate \
  && pnpm --filter @easy/stock-api build
 RUN pnpm --filter @easy/stock-api deploy --prod --legacy /out \
