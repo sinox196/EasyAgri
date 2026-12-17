@@ -1,0 +1,53 @@
+{
+  "name": "@easy/compta-api",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "nest build",
+    "dev": "nest start --watch",
+    "start": "node dist/main.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:deploy": "prisma migrate deploy",
+    "setup:zina": "ts-node --transpile-only src/cli/setup-compta.ts",
+    "demo:seed": "ts-node --transpile-only src/cli/demo-compta.ts",
+    "test:e2e": "jest --runInBand --config test/jest-e2e.config.js"
+  },
+  "dependencies": {
+    "@easy/contracts": "workspace:*",
+    "@easy/compta-shared": "workspace:*",
+    "@easy/suite-node": "workspace:*",
+    "@nestjs/common": "11.1.6",
+    "@nestjs/core": "11.1.6",
+    "@nestjs/jwt": "11.0.2",
+    "@nestjs/platform-express": "11.1.6",
+    "@nestjs/throttler": "6.4.0",
+    "@node-rs/argon2": "2.0.2",
+    "@prisma/client": "6.19.3",
+    "cookie-parser": "1.4.7",
+    "helmet": "8.1.0",
+    "prisma": "6.19.3",
+    "reflect-metadata": "0.2.2",
+    "rxjs": "7.8.2",
+    "zod": "4.1.13"
+  },
+  "devDependencies": {
+    "@easy/hub": "workspace:*",
+    "@nestjs/cli": "11.0.10",
+    "@nestjs/testing": "11.1.6",
+    "@types/cookie-parser": "1.4.9",
+    "@types/express": "5.0.3",
+    "@types/jest": "30.0.0",
+    "@types/node": "22.18.8",
+    "@types/pg": "8.15.5",
+    "@types/supertest": "6.0.3",
+    "jest": "30.2.0",
+    "pg": "8.16.3",
+    "supertest": "7.1.4",
+    "ts-jest": "29.4.4",
+    "ts-node": "10.9.2",
+    "typescript": "5.9.3"
+  }
+}

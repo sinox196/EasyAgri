@@ -104,7 +104,7 @@ export const agriHarvestLotReceived = topic({
   producer: 'easyagri',
   consumers: ['easystock', 'easybi'],
   sensitivity: 'normal',
-  status: 'planned',
+  status: 'live',
   description:
     "Lot brut réceptionné à la station après pesée. EasyStock crée l'entrée du lot dans le dépôt station. " +
     "Un lot PROVISIONAL entre bloqué (statut phytosanitaire non confirmé).",
@@ -128,7 +128,7 @@ export const agriLotStatusChanged = topic({
   producer: 'easyagri',
   consumers: ['easystock', 'easybi'],
   sensitivity: 'normal',
-  status: 'planned',
+  status: 'live',
   description:
     "Libération, blocage ou rappel d'un lot (brut ou fini) décidé par la qualité. EasyStock bloque ou " +
     "débloque la quantité du lot ; un rappel liste aussi les lots descendants.",
@@ -146,7 +146,7 @@ export const agriWorkValidated = topic({
   producer: 'easyagri',
   consumers: ['easypaie'],
   sensitivity: 'restricted',
-  status: 'planned',
+  status: 'live',
   description:
     "Journée de travail validée par le responsable : segments par serre et activité, pauses exclues, " +
     "kilos nets attribués. Base de la prépaie.",
@@ -173,14 +173,17 @@ export const agriInvoiceIssued = topic({
   producer: 'easyagri',
   consumers: ['easycompta', 'easybi'],
   sensitivity: 'normal',
-  status: 'planned',
+  status: 'live',
   description:
     "Facture de vente émise sur les quantités réellement livrées. `externalKey` (ex. ZF/VENTE/F-86/V1) " +
     "permet à EasyCompta de retrouver la pièce si une réponse est perdue.",
   payload: z.object({
     externalKey: z.string().min(1),
     invoiceNumber: z.string().min(1),
+    issuedOn: day,
     customerCode: z.string().min(1),
+    /** Raison sociale du client (ajout compatible : absent des envois les plus anciens). */
+    customerName: z.string().min(1).optional(),
     market: z.enum(['LOCAL', 'EXPORT']),
     currency: z.string().length(3),
     exchangeRate: decimal,
@@ -235,7 +238,7 @@ export const comptaDocumentStatus = topic({
   producer: 'easycompta',
   consumers: ['easystock', 'easyagri', 'easypaie', 'easybi'],
   sensitivity: 'normal',
-  status: 'planned',
+  status: 'live',
   description:
     "Retour de statut d'une pièce envoyée à la comptabilité : acceptée (avec son numéro EasyCompta) ou " +
     "rejetée (motif). Le logiciel source affiche ce statut à côté de son document.",
@@ -255,7 +258,7 @@ export const comptaPaymentMatched = topic({
   producer: 'easycompta',
   consumers: ['easyagri', 'easybi'],
   sensitivity: 'normal',
-  status: 'planned',
+  status: 'live',
   description: 'Encaissement rapproché (lettrage) sur une facture client, partiel ou total.',
   payload: z.object({
     invoiceNumber: z.string().min(1),

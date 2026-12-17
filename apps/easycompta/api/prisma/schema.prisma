@@ -1,0 +1,319 @@
+// EasyCompta — comptabilité générale de Zina Fresh (base `easycompta`, propre à ce logiciel).
+// Client Prisma généré hors de node_modules/@prisma/client pour ne pas écraser celui des autres logiciels.
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  COMPTA_ADMIN
+  COMPTABLE
+  TRESORERIE
+  DIRECTION
+}
+
+enum OutboxStatus {
+  PENDING
+  PUBLISHED
+  FAILED
+}
+
+enum Market {
+  LOCAL
+  EXPORT
+}
+
+enum EntryOrigin {
+  AUTO
+  MANUAL
+  REVERSAL
+}
+
+enum AnomalyStatus {
+  OPEN
+  RESOLVED
+  DISMISSED
+}
+
+/// Comptes EasyCompta (créés par l'administrateur, mot de passe provisoire à changer).
+model User {
+  id                 String    @id @default(uuid()) @db.Uuid
+  email              String    @unique
+  fullName           String
+  passwordHash       String
+  role               UserRole
+  isActive           Boolean   @default(true)
+  mustChangePassword Boolean   @default(true)
+  failedLogins       Int       @default(0)
+  lockedUntil        DateTime? @db.Timestamptz(3)
+  lastLoginAt        DateTime? @db.Timestamptz(3)
+  createdAt          DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime  @updatedAt @db.Timestamptz(3)
+
+  sessions Session[]
+
+  @@map("users")
+}
+
+/// Session = famille de refresh tokens. Rejouer un token déjà utilisé révoque toute la famille.
+model Session {
+  id          String    @id @default(uuid()) @db.Uuid
+  userId      String    @db.Uuid
+  refreshHash String    @unique
+  expiresAt   DateTime  @db.Timestamptz(3)
+  revokedAt   DateTime? @db.Timestamptz(3)
+  ip          String?
+  userAgent   String?
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  rotatedAt   DateTime? @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("sessions")
+}
+
+/// Refresh tokens déjà échangés : leur réutilisation signale un vol.
+model UsedRefreshToken {
+  hash      String   @id
+  sessionId String   @db.Uuid
+  usedAt    DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([sessionId])
+  @@map("used_refresh_tokens")
+}
+
+/// Journal d'audit (ajout seul) : auteur, horodatage, action, champs modifiés.
+model AuditLog {
+  id         String   @id @default(uuid()) @db.Uuid
+  userId     String?  @db.Uuid
+  action     String
+  entityType String
+  entityId   String?
+  data       Json?
+  ip         String?
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  @@index([entityType, entityId])
+  @@index([createdAt])
+  @@map("audit_logs")
+}
+
+/// Outbox transactionnelle relayée vers EasyHub (même structure dans chaque logiciel, voir @easy/suite-node).
+model OutboxEvent {
+  id            String       @id @default(uuid()) @db.Uuid
+  topic         String
+  version       Int
+  subject       String
+  payload       Json
+  actorId       String?      @db.Uuid
+  occurredAt    DateTime     @db.Timestamptz(3)
+  createdAt     DateTime     @default(now()) @db.Timestamptz(3)
+  status        OutboxStatus @default(PENDING)
+  attempts      Int          @default(0)
+  nextAttemptAt DateTime     @default(now()) @db.Timestamptz(3)
+  lastError     String?
+  publishedAt   DateTime?    @db.Timestamptz(3)
+  hubSeq        BigInt?
+
+  @@index([status, nextAttemptAt, createdAt])
+  @@map("outbox_events")
+}
+
+/// Événements reçus d'EasyHub (idempotence, voir @easy/suite-node InboxConsumer).
+model InboxEvent {
+  eventId    String    @id @db.Uuid
+  seq        BigInt
+  topic      String
+  version    Int
+  source     String
+  subject    String
+  payload    Json
+  status     String
+  error      String?
+  receivedAt DateTime  @default(now()) @db.Timestamptz(3)
+  appliedAt  DateTime? @db.Timestamptz(3)
+
+  @@index([status])
+  @@index([seq])
+  @@map("inbox_events")
+}
+
+/// Plan comptable (comptes à 8 chiffres). Un compte mouvementé n'est jamais supprimé : il se désactive.
+model Account {
+  code      String   @id
+  label     String
+  active    Boolean  @default(true)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  lines EntryLine[]
+  rules ImputationRule[]
+
+  @@map("accounts")
+}
+
+/// Règle d'imputation datée : (opération, clé, marché) → compte. Voir OPERATIONS dans @easy/compta-shared.
+model ImputationRule {
+  id          String    @id @default(uuid()) @db.Uuid
+  operation   String
+  key         String
+  market      Market?
+  accountCode String
+  priority    Int       @default(50)
+  validFrom   DateTime? @db.Date
+  validTo     DateTime? @db.Date
+  active      Boolean   @default(true)
+  createdAt   DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @db.Timestamptz(3)
+
+  account Account @relation(fields: [accountCode], references: [code])
+
+  @@index([operation])
+  @@map("imputation_rules")
+}
+
+/// Pièce comptable. Jamais modifiée ni supprimée (verrou en base) : une erreur se corrige par contrepassation.
+model Entry {
+  id           String      @id @default(uuid()) @db.Uuid
+  journal      String
+  number       String      @unique
+  entryDate    DateTime    @db.Date
+  label        String
+  reference    String?
+  origin       EntryOrigin
+  sourceApp    String
+  externalKey  String?
+  reversalOfId String?     @unique @db.Uuid
+  totalDebit   Decimal     @db.Decimal(15, 3)
+  createdById  String?     @db.Uuid
+  createdAt    DateTime    @default(now()) @db.Timestamptz(3)
+
+  lines      EntryLine[]
+  reversalOf Entry?      @relation("Reversal", fields: [reversalOfId], references: [id])
+  reversedBy Entry?      @relation("Reversal")
+
+  @@index([journal, entryDate])
+  @@index([entryDate])
+  @@index([externalKey])
+  @@map("entries")
+}
+
+model EntryLine {
+  id          String  @id @default(uuid()) @db.Uuid
+  entryId     String  @db.Uuid
+  position    Int
+  accountCode String
+  label       String?
+  debit       Decimal @default(0) @db.Decimal(15, 3)
+  credit      Decimal @default(0) @db.Decimal(15, 3)
+  thirdParty  String?
+
+  entry   Entry   @relation(fields: [entryId], references: [id])
+  account Account @relation(fields: [accountCode], references: [code])
+
+  @@index([entryId])
+  @@index([accountCode])
+  @@index([thirdParty])
+  @@map("entry_lines")
+}
+
+/// Numérotation continue par journal et par exercice (VT-2026-00001).
+model Counter {
+  key   String @id
+  value Int
+
+  @@map("counters")
+}
+
+/// Mois clôturé : plus aucune pièce datée de ce mois.
+model LockedMonth {
+  month      String   @id
+  lockedById String?  @db.Uuid
+  lockedAt   DateTime @default(now()) @db.Timestamptz(3)
+
+  @@map("locked_months")
+}
+
+/// Document reçu qui n'a pas pu être comptabilisé : la pièce attend une correction (règle, compte, mois).
+model Anomaly {
+  id           String        @id @default(uuid()) @db.Uuid
+  sourceApp    String
+  topic        String
+  externalKey  String
+  code         String
+  message      String
+  payload      Json
+  occurredAt   DateTime      @db.Timestamptz(3)
+  /// Date de la pièce que le document produira : rattache l'anomalie à son mois (clôture).
+  documentDate DateTime      @db.Date
+  status       AnomalyStatus @default(OPEN)
+  attempts     Int           @default(1)
+  entryId      String?       @db.Uuid
+  resolvedById String?       @db.Uuid
+  resolvedAt   DateTime?     @db.Timestamptz(3)
+  createdAt    DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime      @updatedAt @db.Timestamptz(3)
+
+  @@index([status])
+  @@index([externalKey])
+  @@map("anomalies")
+}
+
+/// Tiers client (code partagé avec EasyAgri).
+model Customer {
+  code      String   @id
+  name      String
+  market    Market?
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@map("customers")
+}
+
+/// Créance client née d'une facture comptabilisée ; soldée par les encaissements.
+model Receivable {
+  invoiceNumber String   @id
+  customerCode  String
+  market        Market
+  currency      String
+  exchangeRate  Decimal  @db.Decimal(12, 6)
+  issuedOn      DateTime @db.Date
+  dueOn         DateTime @db.Date
+  totalCurrency Decimal  @db.Decimal(15, 3)
+  totalTnd      Decimal  @db.Decimal(15, 3)
+  paidCurrency  Decimal  @default(0) @db.Decimal(15, 3)
+  settledTnd    Decimal  @default(0) @db.Decimal(15, 3)
+  fullyPaid     Boolean  @default(false)
+  entryId       String   @db.Uuid
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+
+  payments Payment[]
+
+  @@index([customerCode])
+  @@map("receivables")
+}
+
+model Payment {
+  id            String   @id @default(uuid()) @db.Uuid
+  invoiceNumber String
+  paidOn        DateTime @db.Date
+  amount        Decimal  @db.Decimal(15, 3)
+  exchangeRate  Decimal  @db.Decimal(12, 6)
+  amountTnd     Decimal  @db.Decimal(15, 3)
+  fxDifference  Decimal  @default(0) @db.Decimal(15, 3)
+  treasury      String
+  reference     String?
+  entryId       String   @db.Uuid
+  createdById   String?  @db.Uuid
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+
+  receivable Receivable @relation(fields: [invoiceNumber], references: [invoiceNumber])
+
+  @@index([invoiceNumber])
+  @@map("payments")
+}

@@ -177,7 +177,9 @@ export class SalesService {
         payload: {
           externalKey: invoiceExternalKey(number),
           invoiceNumber: number,
+          issuedOn: toDay(inv.issuedOn),
           customerCode: inv.customer.code,
+          customerName: inv.customer.name,
           market: inv.market,
           currency: inv.currency,
           exchangeRate: inv.exchangeRate.toFixed(6),
