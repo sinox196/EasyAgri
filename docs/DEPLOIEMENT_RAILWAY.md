@@ -53,5 +53,5 @@ API_URL=http://${{rh-api.RAILWAY_PRIVATE_DOMAIN}}:4200
 Puis `rh-web` → Settings → Networking → **Generate Domain** (port 3000) : c'est le lien à ouvrir.
 `rh-api` n'a pas besoin de domaine public (le web lui parle par le réseau privé).
 
-Une fois connecté, changer le mot de passe administrateur (menu Comptes et liaison), puis supprimer
+Une fois connecté, changer le mot de passe administrateur (bouton « Mot de passe » en haut à droite), puis supprimer
 `ZINA_ADMIN_PASSWORD` des variables de `rh-api`.
