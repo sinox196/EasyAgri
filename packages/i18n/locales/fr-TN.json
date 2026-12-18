@@ -130,6 +130,7 @@
     "settings": "Paramètres entreprise",
     "language": "Langue & localisation",
     "audit": "Journal d'audit",
+    "import": "Reprise des données",
     "subscription": "Abonnement"
   },
   "auth": {
@@ -848,7 +849,8 @@
     "WAREHOUSE_INACTIVE": "Ce dépôt est désactivé.",
     "SAME_WAREHOUSE": "Le dépôt de départ et d'arrivée doivent être différents.",
     "UNIT_CONVERSION": "Conversion d'unité impossible.",
-    "SIGNUP_DISABLED": "Les comptes sont créés sur invitation. Demandez à l'administrateur de vous inviter."
+    "SIGNUP_DISABLED": "Les comptes sont créés sur invitation. Demandez à l'administrateur de vous inviter.",
+    "FILE_REQUIRED": "Choisissez un fichier à importer."
   },
   "validation": {
     "required": "Champ obligatoire",

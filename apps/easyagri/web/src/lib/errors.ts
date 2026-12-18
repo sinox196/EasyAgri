@@ -1,5 +1,6 @@
 /** Messages en français pour les codes d'erreur stables renvoyés par l'API EasyAgri. */
 const MESSAGES: Record<string, string> = {
+  FILE_REQUIRED: 'Choisissez un fichier à importer.',
   UNAUTHENTICATED: 'Session expirée : reconnectez-vous.',
   INVALID_CREDENTIALS: 'E-mail ou mot de passe incorrect.',
   ACCOUNT_LOCKED: 'Compte verrouillé quelques minutes après plusieurs échecs.',

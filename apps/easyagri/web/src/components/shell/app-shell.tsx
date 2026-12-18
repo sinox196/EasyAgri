@@ -1,7 +1,7 @@
 'use client';
 
 import { ROLE_LABELS, type Permission } from '@easy/agri-shared';
-import { ClipboardList, FlaskConical, KeyRound, LayoutDashboard, LayoutGrid, LogOut, Menu, Receipt, Scale, ScrollText, Sprout, UserCog, Users } from 'lucide-react';
+import { ClipboardList, FileUp, FlaskConical, KeyRound, LayoutDashboard, LayoutGrid, LogOut, Menu, Receipt, Scale, ScrollText, Sprout, UserCog, Users } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { ReactNode, useEffect, useState } from 'react';
@@ -18,6 +18,7 @@ const NAV: { href: string; label: string; icon: typeof Users; permission: Permis
   { href: '/traitements', label: 'Traitements (DAR)', icon: FlaskConical, permission: 'farm.read' },
   { href: '/salaries', label: 'Salariés', icon: Users, permission: 'workers.read' },
   { href: '/ventes', label: 'Ventes', icon: Receipt, permission: 'sales.read' },
+  { href: '/importation', label: 'Reprise des données', icon: FileUp, permission: 'users.manage' },
   { href: '/utilisateurs', label: 'Comptes et liaison', icon: UserCog, permission: 'users.manage' },
   { href: '/journal', label: 'Journal', icon: ScrollText, permission: 'audit.read' },
 ];

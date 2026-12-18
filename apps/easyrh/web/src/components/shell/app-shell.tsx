@@ -1,7 +1,7 @@
 'use client';
 
 import { ROLE_LABELS, type Permission } from '@easy/rh-shared';
-import { Bell, Building2, KeyRound, LayoutDashboard, LayoutGrid, LogOut, Menu, ScrollText, UserCog, Users } from 'lucide-react';
+import { Bell, Building2, FileUp, KeyRound, LayoutDashboard, LayoutGrid, LogOut, Menu, ScrollText, UserCog, Users } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { ReactNode, useEffect, useState } from 'react';
@@ -15,6 +15,7 @@ const NAV: { href: string; label: string; icon: typeof Users; permission: Permis
   { href: '/salaries', label: 'Salariés', icon: Users, permission: 'employees.read' },
   { href: '/alertes', label: 'Alertes', icon: Bell, permission: 'employees.read' },
   { href: '/organisation', label: 'Sites et équipes', icon: Building2, permission: 'org.read' },
+  { href: '/importation', label: 'Reprise des données', icon: FileUp, permission: 'users.manage' },
   { href: '/utilisateurs', label: 'Comptes et liaison', icon: UserCog, permission: 'users.manage' },
   { href: '/journal', label: 'Journal', icon: ScrollText, permission: 'audit.read' },
 ];

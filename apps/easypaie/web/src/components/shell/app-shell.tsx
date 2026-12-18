@@ -1,7 +1,7 @@
 'use client';
 
 import { ROLE_LABELS, type Permission } from '@easy/paie-shared';
-import { Calculator, CalendarDays, KeyRound, LayoutDashboard, LayoutGrid, LogOut, Menu, Percent, ScrollText, UserCog, Users } from 'lucide-react';
+import { Calculator, CalendarDays, FileUp, KeyRound, LayoutDashboard, LayoutGrid, LogOut, Menu, Percent, ScrollText, UserCog, Users } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { ReactNode, useEffect, useState } from 'react';
@@ -16,6 +16,7 @@ const NAV: { href: string; label: string; icon: typeof Users; permission: Permis
   { href: '/salaries', label: 'Salariés', icon: Users, permission: 'employees.read' },
   { href: '/simulateur', label: 'Simulateur', icon: Calculator, permission: 'periods.read' },
   { href: '/bareme', label: 'Barème légal', icon: Percent, permission: 'periods.read' },
+  { href: '/importation', label: 'Reprise des données', icon: FileUp, permission: 'users.manage' },
   { href: '/utilisateurs', label: 'Comptes et liaison', icon: UserCog, permission: 'users.manage' },
   { href: '/journal', label: 'Journal', icon: ScrollText, permission: 'audit.read' },
 ];

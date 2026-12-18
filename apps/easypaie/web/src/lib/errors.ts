@@ -1,5 +1,6 @@
 /** Messages en français pour les codes d'erreur stables renvoyés par l'API EasyPaie. */
 const MESSAGES: Record<string, string> = {
+  FILE_REQUIRED: 'Choisissez un fichier à importer.',
   INVALID_CREDENTIALS: 'E-mail ou mot de passe incorrect.',
   ACCOUNT_LOCKED: 'Trop de tentatives : compte bloqué 15 minutes.',
   UNAUTHENTICATED: 'Session expirée, reconnectez-vous.',

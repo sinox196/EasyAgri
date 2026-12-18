@@ -170,7 +170,7 @@ export async function buildTemplate(spec: ImportSpec, appName: string): Promise<
   ];
   help.spliceRows(1, 0, [`${appName} — ${spec.title}`], [spec.description], [
     'Remplir la feuille « Données » : une ligne par élément, sans changer les titres. Les colonnes rouges sont obligatoires. ' +
-      'Puis, dans le logiciel : Importation → Vérifier le fichier → Importer.',
+      'Puis, dans le logiciel : menu « Reprise des données » → Vérifier → Importer.',
   ], []);
   help.getRow(1).font = { bold: true, size: 14 };
   for (const r of [2, 3]) help.getRow(r).alignment = { wrapText: true };
@@ -252,7 +252,9 @@ export class ImportRegistry<Ctx> {
     const h = this.get(kind);
     const parsed = await parseFile(h.spec, data);
     const issues = [...parsed.issues];
-    if (!issues.length && h.check) issues.push(...(await h.check(parsed.lines, ctx)));
+    // Contrôles en base sur les lignes lisibles, même si d'autres lignes ont des erreurs de saisie :
+    // l'utilisateur voit tout d'un coup. Une erreur de structure (colonne absente…) ne laisse aucune ligne.
+    if (parsed.lines.length && h.check) issues.push(...(await h.check(parsed.lines, ctx)));
     issues.sort((a, b) => a.line - b.line);
     const bad = new Set(issues.map((i) => i.line));
     const report: ImportReport = {

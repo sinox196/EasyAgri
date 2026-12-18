@@ -1,7 +1,7 @@
 'use client';
 
 import { ROLE_LABELS, type Permission } from '@easy/compta-shared';
-import { AlertTriangle, BookOpen, CalendarCheck, KeyRound, LayoutDashboard, LayoutGrid, ListTree, LogOut, Menu, Scale, ScrollText, UserCog, Users, Wallet } from 'lucide-react';
+import { AlertTriangle, BookOpen, CalendarCheck, FileUp, KeyRound, LayoutDashboard, LayoutGrid, ListTree, LogOut, Menu, Scale, ScrollText, UserCog, Users, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { ReactNode, useEffect, useState } from 'react';
@@ -18,6 +18,7 @@ const NAV: { href: string; label: string; icon: typeof Users; permission: Permis
   { href: '/balance', label: 'Balance et grand livre', icon: Scale, permission: 'ledger.read' },
   { href: '/plan', label: 'Plan et règles', icon: ListTree, permission: 'ledger.read' },
   { href: '/periodes', label: 'Clôtures', icon: CalendarCheck, permission: 'ledger.read' },
+  { href: '/importation', label: 'Reprise des données', icon: FileUp, permission: 'users.manage' },
   { href: '/utilisateurs', label: 'Comptes et liaison', icon: UserCog, permission: 'users.manage' },
   { href: '/journal', label: 'Journal d’audit', icon: ScrollText, permission: 'audit.read' },
 ];

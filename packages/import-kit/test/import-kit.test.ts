@@ -159,3 +159,18 @@ describe('registre', () => {
     });
   });
 });
+
+describe('contrôles en base', () => {
+  it('signalent aussi les lignes lisibles quand d’autres lignes ont des erreurs de saisie', async () => {
+    const reg = new ImportRegistry<null>('Test');
+    reg.register({
+      spec: { kind: 'k', title: 'K', description: '', key: 'code', columns: [{ key: 'code', header: 'Code', type: 'code', required: true }, { key: 'n', header: 'N', type: 'int', required: true }] },
+      check: async (lines) => lines.filter((l) => l.data.code === 'INCONNU').map((l) => ({ line: l.line, column: 'Code', message: 'code inconnu' })),
+      commit: async () => ({ created: 1 }),
+    });
+    const r = await reg.run('k', new TextEncoder().encode('Code;N\nA;douze\nINCONNU;3\nB;4'), 'f.csv', 'importer', null);
+    expect(r.committed).toBe(false);
+    expect(r.issues.map((i) => `${i.line}:${i.column}`)).toEqual(['2:N', '3:Code']);
+    expect(r.valid).toBe(1);
+  });
+});

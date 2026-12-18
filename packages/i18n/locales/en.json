@@ -130,6 +130,7 @@
     "settings": "Organization settings",
     "language": "Language & localization",
     "audit": "Audit log",
+    "import": "Data import",
     "subscription": "Subscription"
   },
   "auth": {
@@ -848,7 +849,8 @@
     "WAREHOUSE_INACTIVE": "This warehouse is disabled.",
     "SAME_WAREHOUSE": "Source and destination warehouses must differ.",
     "UNIT_CONVERSION": "Unit conversion not possible.",
-    "SIGNUP_DISABLED": "Accounts are created by invitation. Ask your administrator to invite you."
+    "SIGNUP_DISABLED": "Accounts are created by invitation. Ask your administrator to invite you.",
+    "FILE_REQUIRED": "Choose a file to import."
   },
   "validation": {
     "required": "Required field",

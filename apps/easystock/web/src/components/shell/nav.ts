@@ -5,6 +5,7 @@ import {
   Boxes,
   ClipboardCheck,
   FileBarChart,
+  FileUp,
   History,
   LayoutDashboard,
   Languages,
@@ -74,6 +75,7 @@ export const NAV: { group: string; items: NavItem[] }[] = [
       { href: '/settings', label: 'nav.settings', icon: Settings, permission: 'settings.read' },
       { href: '/settings/language', label: 'nav.language', icon: Languages },
       { href: '/audit', label: 'nav.audit', icon: ShieldCheck, permission: 'audit.read' },
+      { href: '/importation', label: 'nav.import', icon: FileUp, permission: 'settings.update' },
     ],
   },
 ];

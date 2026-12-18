@@ -89,3 +89,26 @@ export async function download(path: string, retry = true): Promise<void> {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+/** Envoi d'un fichier tel quel (import Excel/CSV) ; son nom passe dans l'en-tête X-File-Name. */
+export async function upload<T = unknown>(path: string, file: File, retry = true): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`/api/v1${path}`, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'X-File-Name': encodeURIComponent(file.name),
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      },
+      body: file,
+    });
+  } catch {
+    throw new ApiError(0, 'NETWORK');
+  }
+  if (res.status === 401 && retry && (await refreshAccess())) return upload<T>(path, file, false);
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new ApiError(res.status, body.code ?? 'UNKNOWN', body.details);
+  return body as T;
+}
