@@ -16,6 +16,7 @@
   },
   "dependencies": {
     "@easy/contracts": "workspace:*",
+    "@easy/import-kit": "workspace:*",
     "@easy/rh-shared": "workspace:*",
     "@easy/suite-node": "workspace:*",
     "@nestjs/common": "11.1.6",

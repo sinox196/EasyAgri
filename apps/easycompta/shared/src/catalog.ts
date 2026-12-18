@@ -5,6 +5,7 @@ export const JOURNALS = {
   ST: { label: 'Stocks', source: 'easystock' },
   BQ: { label: 'Banque', source: null },
   OD: { label: 'Opérations diverses', source: null },
+  AN: { label: 'À-nouveaux', source: null },
 } as const;
 export type JournalCode = keyof typeof JOURNALS;
 export const JOURNAL_CODES = Object.keys(JOURNALS) as JournalCode[];
@@ -128,4 +129,5 @@ export const SOURCE_LABELS: Record<string, string> = {
   easypaie: 'EasyPaie',
   easystock: 'EasyStock',
   easycompta: 'Saisie',
+  migration: 'Reprise ancien logiciel',
 };

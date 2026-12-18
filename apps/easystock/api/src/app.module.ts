@@ -22,6 +22,7 @@ import { PlatformModule } from './modules/platform/platform.module';
 import { PurchasingModule } from './modules/purchasing/purchasing.module';
 import { SalesModule } from './modules/sales/sales.module';
 import { SuiteModule } from './modules/suite/suite.module';
+import { ImportsModule } from './modules/imports/imports.module';
 import { SyncModule } from './modules/sync/sync.module';
 import { TransfersModule } from './modules/transfers/transfers.module';
 import { WarehousesModule } from './modules/warehouses/warehouses.module';
@@ -50,6 +51,7 @@ import { PrismaModule } from './prisma/prisma.service';
     AdminModule,
     JobsModule,
     SuiteModule,
+    ImportsModule,
   ],
   providers: [
     { provide: APP_GUARD, useClass: ThrottlerGuard },

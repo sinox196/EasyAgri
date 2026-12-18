@@ -1,4 +1,5 @@
 import { INestApplication } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
@@ -8,6 +9,8 @@ import { env } from './config/env';
 export function configureApp(app: INestApplication) {
   const e = env();
   app.setGlobalPrefix('api/v1');
+  // Fichiers de reprise des données (imports) : envoyés tels quels, 20 Mo au plus.
+  (app as NestExpressApplication).useBodyParser('raw', { limit: '20mb' });
   app.use(helmet());
   app.use(cookieParser());
   app.enableCors({

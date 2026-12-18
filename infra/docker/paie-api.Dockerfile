@@ -11,7 +11,7 @@ COPY platform/hub ./platform/hub
 COPY apps/easypaie/shared ./apps/easypaie/shared
 COPY apps/easypaie/api ./apps/easypaie/api
 RUN pnpm install --frozen-lockfile --filter @easy/paie-api...
-RUN pnpm --filter "./packages/contracts" --filter "./packages/suite-node" --filter @easy/paie-shared build \
+RUN pnpm --filter "./packages/contracts" --filter "./packages/suite-node" --filter "./packages/import-kit" --filter @easy/paie-shared build \
  && pnpm --filter @easy/paie-api exec prisma generate \
  && pnpm --filter @easy/paie-api build
 # Le client Prisma d’EasyPaie est généré dans generated/ (à côté de dist/), pas dans node_modules.

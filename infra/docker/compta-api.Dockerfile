@@ -11,7 +11,7 @@ COPY platform/hub ./platform/hub
 COPY apps/easycompta/shared ./apps/easycompta/shared
 COPY apps/easycompta/api ./apps/easycompta/api
 RUN pnpm install --frozen-lockfile --filter @easy/compta-api...
-RUN pnpm --filter "./packages/contracts" --filter "./packages/suite-node" --filter @easy/compta-shared build \
+RUN pnpm --filter "./packages/contracts" --filter "./packages/suite-node" --filter "./packages/import-kit" --filter @easy/compta-shared build \
  && pnpm --filter @easy/compta-api exec prisma generate \
  && pnpm --filter @easy/compta-api build
 # Le client Prisma d’EasyCompta est généré dans generated/ (à côté de dist/), pas dans node_modules.

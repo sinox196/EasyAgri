@@ -199,8 +199,9 @@ export class LedgerService {
       if (e.reversedBy) throw AppError.conflict('ALREADY_REVERSED');
       if (e.origin === 'REVERSAL') throw AppError.conflict('CANNOT_REVERSE_REVERSAL');
       if (input.entryDate < toDay(e.entryDate)!) throw AppError.unprocessable('REVERSAL_BEFORE_ORIGINAL');
-      const receivable = await tx.receivable.findFirst({ where: { entryId: e.id }, include: { payments: true } });
-      if (receivable && receivable.payments.length) throw AppError.conflict('RECEIVABLE_HAS_PAYMENTS');
+      // Une facture a sa pièce ; les créances reprises de l'ancien logiciel partagent celle des à-nouveaux.
+      const receivables = await tx.receivable.findMany({ where: { entryId: e.id }, include: { payments: true } });
+      if (receivables.some((r) => r.payments.length)) throw AppError.conflict('RECEIVABLE_HAS_PAYMENTS');
       let posted;
       try {
         posted = await postEntry(tx, {
@@ -218,7 +219,7 @@ export class LedgerService {
         if (err instanceof PostingError) throw AppError.unprocessable(err.code, { message: err.message });
         throw err;
       }
-      if (receivable) await tx.receivable.delete({ where: { invoiceNumber: receivable.invoiceNumber } });
+      if (receivables.length) await tx.receivable.deleteMany({ where: { entryId: e.id } });
       if (e.externalKey && e.origin === 'AUTO') await publishStatus(tx, { sourceApp: e.sourceApp, externalKey: e.externalKey }, { status: 'REJECTED', reason: `Pièce ${e.number} contrepassée : ${input.reason}` });
       const payment = await tx.payment.findFirst({ where: { entryId: e.id }, include: { receivable: true } });
       if (payment) await this.undoPayment(tx, payment);

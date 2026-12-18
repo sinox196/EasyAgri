@@ -9,6 +9,7 @@ import { AllExceptionsFilter } from './common/exception.filter';
 import { AuthModule } from './modules/auth/auth.module';
 import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { EmployeesModule } from './modules/employees/employees.module';
+import { ImportsModule } from './modules/imports/imports.module';
 import { OrgModule } from './modules/org/org.module';
 import { SuiteModule } from './modules/suite/suite.module';
 import { UsersModule } from './modules/users/users.module';
@@ -37,6 +38,7 @@ export class HealthController {
     EmployeesModule,
     DashboardModule,
     SuiteModule,
+    ImportsModule,
   ],
   controllers: [HealthController],
   providers: [

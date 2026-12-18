@@ -11,7 +11,7 @@ COPY platform/hub ./platform/hub
 COPY apps/easyagri/shared ./apps/easyagri/shared
 COPY apps/easyagri/api ./apps/easyagri/api
 RUN pnpm install --frozen-lockfile --filter @easy/agri-api...
-RUN pnpm --filter "./packages/contracts" --filter "./packages/suite-node" --filter @easy/agri-shared build \
+RUN pnpm --filter "./packages/contracts" --filter "./packages/suite-node" --filter "./packages/import-kit" --filter @easy/agri-shared build \
  && pnpm --filter @easy/agri-api exec prisma generate \
  && pnpm --filter @easy/agri-api build
 # Le client Prisma d’EasyAgri est généré dans generated/ (à côté de dist/), pas dans node_modules.

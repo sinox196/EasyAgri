@@ -12,6 +12,7 @@ import { FarmModule } from './modules/farm/farm.module';
 import { HarvestModule } from './modules/harvest/harvest.module';
 import { SalesModule } from './modules/sales/sales.module';
 import { SuiteModule } from './modules/suite/suite.module';
+import { ImportsModule } from './modules/imports/imports.module';
 import { UsersModule } from './modules/users/users.module';
 import { WorkModule } from './modules/work/work.module';
 import { WorkersModule } from './modules/workers/workers.module';
@@ -36,6 +37,7 @@ export class HealthController {
     AuditModule,
     AuthModule,
     UsersModule,
+    ImportsModule,
     FarmModule,
     WorkersModule,
     WorkModule,

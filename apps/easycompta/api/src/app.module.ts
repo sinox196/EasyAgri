@@ -12,6 +12,7 @@ import { LedgerModule } from './modules/ledger/ledger.module';
 import { ReceivablesModule } from './modules/receivables/receivables.module';
 import { ReportsModule } from './modules/reports/reports.module';
 import { SuiteModule } from './modules/suite/suite.module';
+import { ImportsModule } from './modules/imports/imports.module';
 import { UsersModule } from './modules/users/users.module';
 import { PrismaModule, PrismaService } from './prisma';
 
@@ -34,6 +35,7 @@ export class HealthController {
     AuditModule,
     AuthModule,
     UsersModule,
+    ImportsModule,
     LedgerModule,
     ReceivablesModule,
     ReportsModule,

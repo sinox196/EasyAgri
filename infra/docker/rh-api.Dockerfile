@@ -11,7 +11,7 @@ COPY platform/hub ./platform/hub
 COPY apps/easyrh/shared ./apps/easyrh/shared
 COPY apps/easyrh/api ./apps/easyrh/api
 RUN pnpm install --frozen-lockfile --filter @easy/rh-api...
-RUN pnpm --filter "./packages/contracts" --filter "./packages/suite-node" --filter @easy/rh-shared build \
+RUN pnpm --filter "./packages/contracts" --filter "./packages/suite-node" --filter "./packages/import-kit" --filter @easy/rh-shared build \
  && pnpm --filter @easy/rh-api exec prisma generate \
  && pnpm --filter @easy/rh-api build
 # Le client Prisma d'EasyRH est généré dans generated/ (à côté de dist/), pas dans node_modules.
