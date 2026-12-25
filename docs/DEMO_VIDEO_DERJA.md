@@ -27,14 +27,15 @@ déjà saisis dans les logiciels : ce qu'on dit correspond à ce qu'on voit à l
 |---|---|---|
 | Mohamed Ferjani | Chef de culture | EasyAgri (pointage, serres) |
 | Mounir Trabelsi | Chef de rang, Serre 1 | EasyRH (alerte visite médicale) |
-| Amel Ben Salah | Cueilleuse, Serre 1 | EasyRH, EasyAgri, EasyPaie (bulletin) |
+| Amel Ben Salah | Cueilleuse, Serre 1 | EasyRH & Paie (bulletin), EasyAgri |
 | Sami Ayari | Irrigation / fertigation, Serre 2 | EasyAgri (traitement soufre) |
 | Rim Mejri | Contrôle qualité, station | EasyAgri (libération des lots) |
 | Ines Rekik | Responsable qualité export | EasyRH (GLOBALG.A.P.) |
 | Hedi Gharbi | Magasinier | EasyStock |
 | Bilel Mabrouk | Manutentionnaire | EasyRH (permis chariot expiré) |
 | Yassine Baccar | Chef emballage | EasyStock (expédition) |
-| Sarra Khelifi | Comptable | EasyPaie, EasyCompta |
+| Hichem (chef de production) | Rendement et notes | EasyRH & Paie |
+| Sarra Khelifi | Gestionnaire paie et comptable | EasyRH & Paie, EasyCompta |
 
 Clients : **FreshEU Handel GmbH** (Allemagne, en euros), **Primeurs de Lyon** (France),
 **MG Distribution** (marché local). Fournisseurs : **Emballages du Cap Bon** (Nabeul),
@@ -44,13 +45,13 @@ Clients : **FreshEU Handel GmbH** (Allemagne, en euros), **Primeurs de Lyon** (F
 
 ## Scène 1 — Introduction (0:00 → 0:45)
 
-**[ÉCRAN]** Plan sur le portail Easy Suite : les six cartes, la pastille verte « hub en ligne ».
+**[ÉCRAN]** Plan sur le portail Easy Suite : les cinq cartes, la pastille verte « hub en ligne ».
 
 **[VOIX]**
 > Aslema! Lyoum bch nwarrikom Easy Suite, l'ERP elli 5dmnéh l Zina Fresh: ch'reka t5addem tomate
 > cerise, 3andha serres, station de conditionnement, w tsaddar l Europe.
-> Fi blasset logiciel wa7ed kbir w m3a99ed, 3anna sitta logiciels sghar, kol wa7ed y5addem wa7dou:
-> EasyRH lel personnel, EasyAgri lel serres w récolte, EasyStock lel magasin, EasyPaie lel 5las,
+> Fi blasset logiciel wa7ed kbir w m3a99ed, 3anna 5amsa logiciels sghar, kol wa7ed y5addem wa7dou:
+> EasyRH & Paie lel personnel w l 5las, EasyAgri lel serres w récolte, EasyStock lel magasin,
 > EasyCompta lel comptabilité, w EasyBI lel direction.
 > W elli yorbothom lkol howa EasyHub: ki ysir 7aja fi logiciel, l'information temchi wa7adha
 > lel logiciels lo5rin. Ma3adech na3awdou nektbou nafs l'information zouz marrat.
@@ -88,7 +89,7 @@ l'équipe **Serre 1**, ouvrir la fiche d'**Amel Ben Salah**. Puis **Alertes**.
 > — W Ines Rekik, responsable qualité, l'auditeur GLOBALG.A.P. mte3ha bch tofa, w l client
 >   alamani ma y9ballech l marchandise bla certificat GLOBALG.A.P.
 > Ya3ni 9bal ma tsir l mochkla, l'application tnabbhek.
-> W ki nzid salarié jdid wala nbaddel contrat fi EasyRH, yetb3ath wa7dou l EasyAgri w l EasyPaie.
+> W ki nzid salarié jdid wala nbaddel contrat fi EasyRH, yetb3ath wa7dou l EasyAgri, w fiche paie mte3ou t7adhret fi nafs l logiciel.
 > Ma7adech y3awed ykteb l esm.
 
 ## Scène 4 — EasyAgri : serres, pointage, traitement, récolte, qualité (3:00 → 6:00)
@@ -109,7 +110,7 @@ celle d'aujourd'hui (brouillon) : 5 h récolte + 2 h 30 effeuillage par personne
 > Kol nhar, chef d'équipe y3abbi l feuille de pointage: chkoun 5dem, fi ama serre, ach 3mal, w
 > 9addech mel sa3a. Hedhi feuille l'équipe Serre 1: Amel, Nadia, Walid, Karim w Mounir: 5 swaye3
 > récolte w sa3tin w nos effeuillage.
-> Ki tetvalida, temchi wa7adha l EasyPaie: l comptable ma3adech t7 seb l jours b yeddha, w
+> Ki tetvalida, temchi wa7adha lel paie: l comptable ma3adech t7 seb l jours b yeddha, w
 > ma3adech fama "ana 5demt w ma t7sebtech".
 > W zeda nwalliw na3rfou 9addech yeklef kilo tomate fi kol serre, 5ater na3rfou 9addech mel
 > sa3a t7attet fi kol serre.
@@ -179,23 +180,31 @@ Puis celle de **MG Distribution** (marché local, TVA 7 %). Ouvrir le **brouillo
 > W hedhi facture mta3 lyoum, mezelet brouillon. Nemchiw nemettiha... w taw temchi wa7adha
 > l EasyCompta, w l EasyBI.
 
-## Scène 7 — EasyPaie : la paie de décembre (8:45 → 10:00)
+## Scène 7 — EasyRH & Paie : le rendement du chef de production et la paie de décembre (8:45 → 10:00)
 
-**[ÉCRAN]** Portail → **EasyPaie**. Tableau de bord : 20 salariés, période **décembre 2026**
-calculée (brut ≈ 19 746 DT, net ≈ 16 335 DT, coût employeur ≈ 22 731 DT), novembre approuvé.
-Ouvrir **Périodes → décembre**, puis le **bulletin d'Amel Ben Salah**. Montrer le **Barème**
-(CNSS agricole / non agricole, IRPP, CSS). Revenir à la période → **Approuver**.
+**[ÉCRAN]** Portail → **EasyRH & Paie**. Se connecter en **chef de production**
+(`chef.production@zina-fresh.tn`) → « Rendement et notes », décembre : Récolte et Assistance
+**envoyées à la paie**, Palissage **en saisie**. Ouvrir Palissage, taper une note, montrer la prime qui
+change tout de suite, **Enregistrer**, **Envoyer à la paie**. Puis se connecter en **gestionnaire
+paie** (`agent.paie@zina-fresh.tn`) → « Paies du mois » → décembre : carte « Rendement et notes du chef
+de production », colonne Rendement, **Recalculer**. Ouvrir le **bulletin d'Amel Ben Salah**, puis
+**Imprimer les bulletins**. **Préparer**, et l'administrateur **approuve**.
 
 **[VOIX]**
-> EasyPaie, l logiciel mta3 Sarra Khelifi, comptable. Hna l 9anoun tounsi: CNSS régime agricole
-> lel 5addema fel serres, w régime non agricole lel bureau w l magasin; l IRPP bel barème
-> mta3 l loi de finances; w la contribution sociale de solidarité.
-> Les salariés jew men EasyRH, w les jours 5edma jew men l pointage mta3 EasyAgri: Sarra
-> ma kteblhom 7atta mra.
-> Hedha bulletin Amel Ben Salah: journalière, l jours elli 5demthom, l CNSS, l net. Kol chay
-> m7soub w mfasser.
-> Décembre: 20 salarié, net à payer 16 335 dinar, w l coût total 3al ch'reka 22 731 dinar.
-> Sarra t'verifi, w t'approuvi... w l'écriture de paie tet3adda wa7adha lel comptabilité.
+> Taw EasyRH w l paie walléw logiciel wa7ed: EasyRH & Paie. Nafs l login, nafs l base, w l 5addem
+> elli tzid fi RH, fiche paie mte3ou mawjouda dima.
+> Hedha Hichem, chef de production. Houwa elli y7ott l rendement w l note: l cadence mta3 kol
+> semaine w l note men 1 l 10, wala note w jours de présence, wala critères lel chauffeurs.
+> L logiciel y7seb l prime wa7dou, kima l fichiers Excel 9bal, w Hichem ma ychouf 7atta salaire.
+> Ki ykammel, "Envoyer à la paie", w tet3adda direct lel paie.
+> Sarra, gestionnaire paie, tal9a l fiches mta3 l chef fel paie mta3 décembre, w l prime tet7att
+> wa7adha fel bulletin, ba3d l net, "Prime de rendement".
+> L 9anoun tounsi: CNSS 7,49 % lel 5addema fel serres, l IRPP bel barème mta3 l loi de finances,
+> w la contribution sociale de solidarité. L grille: catégorie A échelon 1, 528 dinar w 320, w
+> prime de technicité 1 dinar w 84 3la kol nhar présence.
+> Hedha bulletin Amel Ben Salah, kif l bulletin mta3 9bal: l numéros, Base, Taux, Gain, Retenue,
+> w Net à payer. W nnajmou nimprimiw l bulletins l kol mara wa7da.
+> Sarra tpréparé, w l direction t'approuvi... w l'écriture de paie tet3adda wa7adha lel comptabilité.
 
 ## Scène 8 — EasyCompta : la comptabilité se remplit seule (10:00 → 11:15)
 
@@ -229,7 +238,7 @@ encaisser sur 4 semaines). Survoler la courbe des 12 mois. Ouvrir **Trésorerie*
 
 ## Scène 10 — Conclusion (12:15 → 12:45)
 
-**[ÉCRAN]** Retour au portail, les six cartes, pastille verte.
+**[ÉCRAN]** Retour au portail, les cinq cartes, pastille verte.
 
 **[VOIX]**
 > Ya3ni: tomate t'tl9at fi serre, tetwaznet, Rim libératha, d5alt lel magasin, tba3t l Allemagne,

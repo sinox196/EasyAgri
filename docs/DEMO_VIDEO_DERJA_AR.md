@@ -9,13 +9,13 @@ sont en français, entre crochets. Personnes et sociétés fictives, déjà sais
 
 ## Scène 1 — Introduction
 
-[ÉCRAN : le portail, les six cartes, la pastille « Liaison entre logiciels : OK »]
+[ÉCRAN : le portail, les cinq cartes, la pastille « Liaison entre logiciels : OK »]
 
 <div dir="rtl">
 
 عسلامة! اليوم باش نوريوكم Easy Suite، الـ ERP اللي خدمناه لـ Zina Fresh: شركة تخدم الـ tomate cerise، عندها serres، station de conditionnement، وتصدّر لأوروبا.
 
-في بلاصة logiciel واحد كبير ومعقّد، عنّا ستّة logiciels صغار، كل واحد يخدم وحدو: EasyRH للعملة، EasyAgri للـ serres والـ récolte، EasyStock للـ magasin، EasyPaie للخلاص، EasyCompta للـ comptabilité، وEasyBI للـ direction.
+في بلاصة logiciel واحد كبير ومعقّد، عنّا خمسة logiciels صغار، كل واحد يخدم وحدو: EasyRH & Paie للعملة والخلاص، EasyAgri للـ serres والـ récolte، EasyStock للـ magasin، EasyCompta للـ comptabilité، وEasyBI للـ direction.
 
 واللي يربطهم الكل هو EasyHub: كي تصير حاجة في logiciel، الـ information تمشي وحدها للـ logiciels الأخرين. ما عادش نعاودو نكتبو نفس الـ information زوز مرّات.
 
@@ -59,7 +59,7 @@ sont en français, entre crochets. Personnes et sociétés fictives, déjà sais
 
 يعني قبل ما تصير المشكلة، الـ application تنبّهك.
 
-وكي نزيدو salarié جديد ولا نبدّلو contrat في EasyRH، يتبعث وحدو لـ EasyAgri ولـ EasyPaie. حتى حدّ ما يعاود يكتب الإسم.
+وكي نزيدو salarié جديد ولا نبدّلو contrat في EasyRH، يتبعث وحدو لـ EasyAgri، والـ fiche paie متاعو تتحضّر في نفس الـ logiciel. حتى حدّ ما يعاود يكتب الإسم.
 
 </div>
 
@@ -81,7 +81,7 @@ sont en français, entre crochets. Personnes et sociétés fictives, déjà sais
 
 كل نهار، الـ chef d'équipe يعبّي الـ feuille de pointage: شكون خدم، في أما serre، آش عمل، وقدّاش من ساعة. هاذي الـ feuille متاع الـ équipe Serre 1: أمال، نادية، وليد، كريم ومنير: خمسة سوايع récolte، وساعتين ونص effeuillage.
 
-كي نعملولها validation، تمشي وحدها لـ EasyPaie: الـ comptable ما عادش تحسب النهارات بيدها، وما عادش فمّا «أنا خدمت وما تحسبتليش».
+كي نعملولها validation، تمشي وحدها للـ paie: الـ comptable ما عادش تحسب النهارات بيدها، وما عادش فمّا «أنا خدمت وما تحسبتليش».
 
 وزادة ولّينا نعرفو قدّاش يكلّف الكيلو متاع الطماطم في كل serre، خاطر نعرفو قدّاش من ساعة تحطّت في كل serre.
 
@@ -151,21 +151,25 @@ EasyStock، الـ logiciel متاع الهادي الغربي، magasinier.
 
 </div>
 
-## Scène 7 — EasyPaie : la paie de décembre
+## Scène 7 — EasyRH & Paie : le rendement du chef de production et la paie de décembre
 
-[ÉCRAN : portail → EasyPaie, tableau de bord, Périodes → décembre, bulletin d'Amel Ben Salah, Barème, puis Approuver]
+[ÉCRAN : portail → EasyRH & Paie ; en chef de production : Rendement et notes → décembre → Palissage, une note, Enregistrer, Envoyer à la paie ; en gestionnaire paie : Paies du mois → décembre, carte « Rendement et notes », Recalculer, bulletin d'Amel Ben Salah, Imprimer les bulletins, Préparer ; l'administrateur approuve]
 
 <div dir="rtl">
 
-EasyPaie، الـ logiciel متاع سارة الخليفي، comptable. هنا القانون التونسي: الـ CNSS بالـ régime agricole للعملة في الـ serres، وبالـ régime non agricole للـ bureau والـ magasin؛ الـ IRPP بالـ barème متاع الـ loi de finances؛ والـ CSS، contribution sociale de solidarité.
+توّا EasyRH والـ paie ولّاو logiciel واحد: EasyRH & Paie. نفس الـ login، نفس الـ base، والخدّام اللي تزيدو في الـ RH، الـ fiche paie متاعو موجودة ديما.
 
-الـ salariés جاو من EasyRH، والنهارات متاع الخدمة جاو من الـ pointage متاع EasyAgri: سارة ما كتبتهم حتى مرّة.
+هذا هشام، chef de production. هو اللي يحطّ الـ rendement والـ note: الـ cadence متاع كل semaine والـ note من واحد لعشرة، ولا note و jours de présence، ولا critères للـ chauffeurs.
 
-هذا الـ bulletin متاع أمال بن صالح: journalière، النهارات اللي خدمتهم، الـ CNSS، والـ net. كل شي محسوب ومفسّر.
+الـ logiciel يحسب الـ prime وحدو، كيما الـ fichiers Excel قبل، وهشام ما يشوف حتى salaire. كي يكمّل، «Envoyer à la paie»، وتتعدّى direct للـ paie.
 
-Décembre: عشرين salarié، الـ net à payer ستّاش ألف وتلاث مية وخمسة وتلاثين دينار، والـ coût total على الشركة اثنين وعشرين ألف وسبع مية وواحد وتلاثين دينار.
+سارة، gestionnaire paie، تلقى الـ fiches متاع الـ chef في الـ paie متاع décembre، والـ prime تتحطّ وحدها في الـ bulletin، بعد الـ net، «Prime de rendement».
 
-سارة تعمل vérification، وتعمل approbation... والـ écriture متاع الـ paie تتعدّى وحدها للـ comptabilité.
+القانون التونسي: الـ CNSS سبعة فاصل تسعة وأربعين بالمية للخدّامة في الـ serres، الـ IRPP بالـ barème متاع الـ loi de finances، والـ contribution sociale de solidarité. الـ grille: catégorie A échelon 1، خمس مية وثمنية وعشرين دينار وتلاث مية مليم، و prime de technicité دينار وأربعة وثمانين مليم على كل نهار présence.
+
+هذا الـ bulletin متاع أمال بن صالح، كيف الـ bulletin متاع قبل: الـ numéros، Base، Taux، Gain، Retenue، و Net à payer. ونجّمو نطبعو الـ bulletins الكل مرّة وحدة.
+
+سارة تعمل préparation، والـ direction تعمل approbation... والـ écriture متاع الـ paie تتعدّى وحدها للـ comptabilité.
 
 </div>
 
@@ -207,13 +211,13 @@ Décembre: عشرين salarié، الـ net à payer ستّاش ألف وتلا�
 
 ## Scène 10 — Conclusion
 
-[ÉCRAN : retour au portail, les six cartes]
+[ÉCRAN : retour au portail, les cinq cartes]
 
 <div dir="rtl">
 
 يعني: الطماطم تلقّطت في serre، توزنت، ريم عملتلها libération، دخلت للـ magasin، تباعت لألمانيا، العملة خذاو خلاصهم، والـ comptabilité والـ direction عرفو كل شي. وحتى حدّ ما عاود كتب نفس الـ information زوز مرّات.
 
-ستّة logiciels، كل واحد يخدم وحدو، وEasyHub يربطهم.
+خمسة logiciels، كل واحد يخدم وحدو، وEasyHub يربطهم.
 
 والـ données الكل على الـ serveur متاع Zina Fresh، في الشركة.
 
