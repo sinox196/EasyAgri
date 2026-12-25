@@ -47,7 +47,7 @@ interface SuiteStatus {
 
 const TOPIC_LABELS: Record<string, string> = {
   'rh.employee.upserted': 'Salariés (EasyRH)',
-  'paie.period.approved': 'Coût de paie par cycle (EasyPaie)',
+  'paie.period.approved': 'Coût de paie par cycle (EasyRH & Paie)',
   'stock.movement.posted': 'Intrants imputés aux cycles (EasyStock)',
   'compta.document.status': 'Retour comptable (EasyCompta)',
   'compta.payment.matched': 'Encaissements (EasyCompta)',
@@ -226,7 +226,7 @@ export default function UsersPage() {
         <Card>
           <CardHeader
             title="Liaison Easy Suite (EasyHub)"
-            description="EasyAgri reçoit les salariés d’EasyRH, le coût de paie d’EasyPaie, les intrants d’EasyStock et les retours d’EasyCompta ; il envoie le pointage validé à EasyPaie, les lots à EasyStock et EasyBI, les factures à EasyCompta et EasyBI."
+            description="EasyAgri reçoit les salariés d’EasyRH, le coût de paie d’EasyRH & Paie, les intrants d’EasyStock et les retours d’EasyCompta ; il envoie le pointage validé à la paie (EasyRH & Paie), les lots à EasyStock et EasyBI, les factures à EasyCompta et EasyBI."
             actions={
               <>
                 <Button size="sm" variant="outline" loading={sync.isPending} onClick={() => sync.mutate()}>
@@ -269,7 +269,7 @@ export default function UsersPage() {
                         <span className={s.outbox.pending ? 'text-amber-700' : ''}> · {s.outbox.pending} en attente</span>
                         {s.outbox.failed > 0 && <span className="font-semibold text-danger"> · {s.outbox.failed} en échec</span>}
                       </p>
-                      <p className="text-xs text-muted-foreground">Journées validées → EasyPaie · lots et décisions qualité → EasyStock, EasyBI · factures → EasyCompta, EasyBI.</p>
+                      <p className="text-xs text-muted-foreground">Journées validées → paie · lots et décisions qualité → EasyStock, EasyBI · factures → EasyCompta, EasyBI.</p>
                       {s.outbox.lastError && <p className="mt-1 text-xs text-danger">Dernière erreur : {s.outbox.lastError}</p>}
                     </div>
                   </div>

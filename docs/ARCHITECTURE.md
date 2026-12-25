@@ -10,22 +10,22 @@ reliés entre eux par un bus d'événements local, **EasyHub**. Document de réf
    Postes du bureau / station          Téléphones Android (terrain)
           │  navigateur                        │  application EasyStock (hors ligne)
           ▼                                    ▼
- ┌──────────────────────── Passerelle Caddy (serveur local) ────────────────────────┐
- │  :80 portail   :8101 EasyStock   :8102 EasyAgri   :8103 EasyCompta               │
- │                :8104 EasyPaie    :8105 EasyRH     :8106 EasyBI                   │
- └──────┬──────────────┬──────────────┬──────────────┬──────────────┬──────────────┘
+ ┌──────────────────────── Passerelle Caddy (serveur local) ───────────────────┐
+ │  :80 portail   :8101 EasyStock   :8102 EasyAgri   :8103 EasyCompta          │
+ │  :8105 EasyRH & Paie (:8104 redirige vers :8105/paie)   :8106 EasyBI        │
+ └──────┬──────────────┬──────────────┬──────────────┬──────────────┬──────────┘
         ▼              ▼              ▼              ▼              ▼
-   ┌─────────┐   ┌─────────┐    ┌──────────┐   ┌─────────┐    ┌─────────┐   ┌───────┐
-   │EasyStock│   │EasyAgri │    │EasyCompta│   │EasyPaie │    │ EasyRH  │   │EasyBI │
-   │ api+web │   │ api+web │    │ api+web  │   │ api+web │    │ api+web │   │       │
-   └──┬───┬──┘   └──┬───┬──┘    └──┬───┬───┘   └──┬───┬──┘    └──┬───┬──┘   └─┬──┬──┘
-      │   │ outbox  │   │          │   │          │   │          │   │        │  │
-      │   └────────►├───┴──────────┴───┴──────────┴───┴──────────┴───┴────────┴──┘
+   ┌─────────┐   ┌─────────┐    ┌──────────┐   ┌───────────┐   ┌───────┐
+   │EasyStock│   │EasyAgri │    │EasyCompta│   │EasyRH &   │   │EasyBI │
+   │ api+web │   │ api+web │    │ api+web  │   │Paie       │   │       │
+   └──┬───┬──┘   └──┬───┬──┘    └──┬───┬───┘   └──┬────┬───┘   └─┬──┬──┘
+      │   │ outbox  │   │          │   │          │    │         │  │
+      │   └────────►├───┴──────────┴───┴──────────┴────┴─────────┴──┘
       │             │            EasyHub  (journal d'événements + curseurs)
-      ▼             ▼              ▼              ▼              ▼            ▼
-   base          base           base           base           base         base
- easystock     easyagri      easycompta      easypaie        easyrh       easybi
- └──────────────────────────── PostgreSQL 16 (une base + un rôle par logiciel) ─────┘
+      ▼             ▼              ▼              ▼              ▼
+   base          base           base           base           base
+ easystock     easyagri      easycompta       easyrh         easybi
+ └──────────────── PostgreSQL 16 (une base + un rôle par logiciel) ───────────┘
 ```
 
 ### Trois règles qui gardent la suite simple
@@ -46,7 +46,7 @@ reliés entre eux par un bus d'événements local, **EasyHub**. Document de réf
 | Personnes, contrats, habilitations | **EasyRH** | matricule, statut, équipe, sites (`rh.employee.upserted`) — jamais CIN/CNSS |
 | Stock physique : intrants, emballages, produits frais en magasin / station / froid | **EasyStock** | chaque mouvement valorisé (`stock.movement.posted`) |
 | Cycles, traitements, DAR, pointage, pesées, lots, fabrications, qualité, ventes export | **EasyAgri** | lots reçus et statuts, journées validées, factures |
-| Bulletins définitifs | **EasyPaie** | totaux et coût employeur par centre de coût (`paie.period.approved`) |
+| Bulletins définitifs | **EasyRH & Paie** | totaux et coût employeur par centre de coût (`paie.period.approved`) |
 | Comptes, journaux, soldes, lettrage, règlements | **EasyCompta** | statut des pièces, encaissements |
 | Indicateurs | **EasyBI** | (lecture seule) |
 
@@ -59,7 +59,7 @@ Il n'y a donc jamais deux stocks.
 ## 3. Flux d'une journée (exemple du dossier)
 
 ```
-EasyRH ──rh.employee.upserted──► EasyAgri ──agri.work.validated──► EasyPaie ──paie.period.approved──► EasyCompta
+EasyRH & Paie ──rh.employee.upserted──► EasyAgri ──agri.work.validated──► EasyRH & Paie ──paie.period.approved──► EasyCompta
                                      │                                                                   ▲
                                      ├─agri.harvest.lot.received──► EasyStock ──stock.movement.posted────┤
                                      │       (lot R04, 600 kg)        (entrée STATION, FEFO, palettes)    │
@@ -118,7 +118,6 @@ EasyAgri/                      dépôt de la suite (nom historique)
 │   ├── easystock/             ✅ api · web · mobile · ai
 │   ├── easyagri/              ⏳ README : périmètre, événements, démarrage
 │   ├── easycompta/            ⏳
-│   ├── easypaie/              ✅ api · web · shared (moteur de paie tunisien)
 │   ├── easyrh/                ✅ api · web · shared
 │   └── easybi/                ⏳
 ├── platform/
@@ -139,4 +138,4 @@ EasyAgri/                      dépôt de la suite (nom historique)
 - Secrets générés aléatoirement à l'installation (`infra/.env`, droits 600), jamais commités.
 - Sauvegarde quotidienne de toutes les bases + restauration trimestrielle chronométrée.
 - À décider : HTTPS interne (Caddy `tls internal`) dès que le Wi-Fi est partagé ; MFA pour les comptes
-  sensibles (RH, paie, finance) à l'arrivée d'EasyRH / EasyPaie.
+  sensibles (RH, paie, finance) à l'arrivée d'EasyRH & Paie.

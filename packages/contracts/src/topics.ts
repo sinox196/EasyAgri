@@ -71,7 +71,7 @@ export const rhEmployeeUpserted = topic({
   topic: 'rh.employee.upserted',
   version: 1,
   producer: 'easyrh',
-  consumers: ['easypaie', 'easyagri'],
+  consumers: ['easyagri'],
   sensitivity: 'restricted',
   status: 'live',
   description:
@@ -144,7 +144,7 @@ export const agriWorkValidated = topic({
   topic: 'agri.work.validated',
   version: 1,
   producer: 'easyagri',
-  consumers: ['easypaie'],
+  consumers: ['easyrh'],
   sensitivity: 'restricted',
   status: 'live',
   description:
@@ -203,18 +203,18 @@ export const agriInvoiceIssued = topic({
   }),
 });
 
-// ───────────────────────────── EasyPaie ─────────────────────────────
+// ───────────────────── Paie (dans EasyRH & Paie) ─────────────────────
 
 export const paiePeriodApproved = topic({
   topic: 'paie.period.approved',
   version: 1,
-  producer: 'easypaie',
+  producer: 'easyrh',
   consumers: ['easycompta', 'easyagri', 'easybi'],
   sensitivity: 'normal',
   status: 'live',
   description:
     "Période de paie approuvée (double validation). Totaux et coût employeur ventilé par centre de coût / " +
-    "cycle uniquement : aucun montant individuel ne quitte EasyPaie par le hub.",
+    "cycle uniquement : aucun montant individuel ne quitte EasyRH & Paie par le hub.",
   payload: z.object({
     periodId: z.uuid(),
     period: month,
@@ -236,7 +236,7 @@ export const comptaDocumentStatus = topic({
   topic: 'compta.document.status',
   version: 1,
   producer: 'easycompta',
-  consumers: ['easystock', 'easyagri', 'easypaie', 'easybi'],
+  consumers: ['easystock', 'easyagri', 'easyrh', 'easybi'],
   sensitivity: 'normal',
   status: 'live',
   description:
@@ -292,7 +292,7 @@ export function getTopic(name: string): TopicDefinition | undefined {
 
 export function canProduce(app: AppId, topicName: string): boolean {
   const t = BY_NAME.get(topicName);
-  return !!t && t.producer === app && topicName.startsWith(APPS[app].topicPrefix);
+  return !!t && t.producer === app && APPS[app].topicPrefixes.some((p) => topicName.startsWith(p));
 }
 
 export function canConsume(app: AppId, topicName: string): boolean {

@@ -15,7 +15,7 @@ export function LotStatusBadge({ status }: { status: string }) {
 /** Chiffres d'un mois encore ouvert ou sans paie approuvée. */
 export function ProvisionalBadge() {
   return (
-    <Badge tone="warning" title="Mois en cours ou paie pas encore approuvée dans EasyPaie">
+    <Badge tone="warning" title="Mois en cours ou paie pas encore approuvée dans EasyRH & Paie">
       provisoire
     </Badge>
   );

@@ -32,7 +32,7 @@ export default function DashboardPage() {
       <QueryState query={q}>
         {(d) => {
           const alerts: { text: string; href: string }[] = [];
-          if (d.work.draftSheets) alerts.push({ text: `${d.work.draftSheets} fiche(s) de pointage en saisie à valider (EasyPaie attend les journées).`, href: '/pointage' });
+          if (d.work.draftSheets) alerts.push({ text: `${d.work.draftSheets} fiche(s) de pointage en saisie à valider (la paie attend les journées).`, href: '/pointage' });
           if (d.quality.provisional) alerts.push({ text: `${d.quality.provisional} lot(s) en attente de libération qualité.`, href: '/recolte?status=PROVISIONAL' });
           if (d.quality.blocked) alerts.push({ text: `${d.quality.blocked} lot(s) bloqué(s).`, href: '/recolte?status=BLOCKED' });
           for (const b of d.farm.darBlocks) alerts.push({ text: `Serre ${b.greenhouse} : récolte interdite jusqu’au ${fmtDate(b.until)} (DAR ${b.product}).`, href: '/traitements' });
@@ -43,12 +43,12 @@ export default function DashboardPage() {
               <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <Kpi label="Récolté aujourd’hui" value={kg(d.harvest.todayKg)} hint={`${d.harvest.todayLots} lot(s) pesé(s)`} href="/recolte" />
                 <Kpi label="Récolté ce mois" value={kg(d.harvest.monthKg)} hint={`${d.farm.activeCycles} cycle(s) en cours · ${d.farm.greenhouses} serre(s)`} />
-                <Kpi label="Heures validées aujourd’hui" value={`${d.work.hoursToday.replace('.', ',')} h`} hint="Fiches validées, transmises à EasyPaie" href="/pointage" />
+                <Kpi label="Heures validées aujourd’hui" value={`${d.work.hoursToday.replace('.', ',')} h`} hint="Fiches validées, transmises à la paie (EasyRH & Paie)" href="/pointage" />
                 <Kpi
                   label="Encours clients"
                   value={can('sales.read') ? dt(d.sales.receivableTnd) : '—'}
                   hint={
-                    [Number(d.sales.overdueTnd) > 0 && `dont ${dt(d.sales.overdueTnd)} échu`, d.payroll ? `paie ${monthLabel(d.payroll.month)} : ${dt(d.payroll.employerCost)}` : 'aucune paie reçue d’EasyPaie']
+                    [Number(d.sales.overdueTnd) > 0 && `dont ${dt(d.sales.overdueTnd)} échu`, d.payroll ? `paie ${monthLabel(d.payroll.month)} : ${dt(d.payroll.employerCost)}` : 'aucune paie reçue de la paie (EasyRH & Paie)']
                       .filter(Boolean)
                       .join(' · ')
                   }

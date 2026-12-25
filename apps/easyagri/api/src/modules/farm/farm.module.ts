@@ -131,7 +131,7 @@ export class FarmService {
 
   /**
    * Compte d'exploitation du cycle : kilos (lots non rappelés), heures validées, coût main-d'œuvre
-   * reçu d'EasyPaie, intrants reçus d'EasyStock, coût par kilo.
+   * reçu de la paie (EasyRH & Paie), intrants reçus d'EasyStock, coût par kilo.
    */
   async cycleDetail(id: string) {
     const c = await this.prisma.cycle.findUnique({ where: { id }, include: { greenhouse: { select: { code: true, name: true, areaM2: true } } } });

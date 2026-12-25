@@ -52,7 +52,7 @@ export default function WorkerPage() {
               ))}
             </div>
             <Card>
-              <CardHeader title="Derniers segments de travail" description="Ce qui part vers EasyPaie à la validation de chaque fiche" />
+              <CardHeader title="Derniers segments de travail" description="Ce qui part vers la paie (EasyRH & Paie) à la validation de chaque fiche" />
               {d.segments.length ? (
                 <Table>
                   <THead>

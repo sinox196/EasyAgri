@@ -191,7 +191,7 @@ export default function UsersPage() {
           </QueryState>
         </Card>
         <Card>
-          <CardHeader title="Liaison Easy Suite" description="Les dossiers salariés partent vers EasyPaie et EasyAgri via EasyHub (sans CIN ni coordonnées)." />
+          <CardHeader title="Liaison Easy Suite" description="Les dossiers salariés partent vers EasyAgri et la paie approuvée vers EasyCompta via EasyHub (sans CIN ni coordonnées) ; le pointage validé arrive d’EasyAgri." />
           <CardBody>
             <QueryState query={suite}>
               {(s) => (

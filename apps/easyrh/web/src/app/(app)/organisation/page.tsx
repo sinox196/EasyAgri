@@ -136,7 +136,7 @@ export default function OrganisationPage() {
 
   return (
     <>
-      <PageHeader title="Sites et équipes" description="Les codes de site sont partagés avec EasyAgri et EasyPaie." />
+      <PageHeader title="Sites et équipes" description="Les codes de site sont partagés avec EasyAgri et servent de centres de coût en paie." />
       <div className="space-y-5">
         <Card>
           <CardHeader

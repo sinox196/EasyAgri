@@ -1,4 +1,4 @@
-/** Messages en français pour les codes d'erreur stables renvoyés par l'API EasyRH. */
+/** Messages en français pour les codes d'erreur stables renvoyés par l'API EasyRH & Paie. */
 const MESSAGES: Record<string, string> = {
   FILE_REQUIRED: 'Choisissez un fichier à importer.',
   INVALID_CREDENTIALS: 'E-mail ou mot de passe incorrect.',
@@ -22,9 +22,30 @@ const MESSAGES: Record<string, string> = {
   SITE_NOT_FOUND: 'Site inconnu ou inactif.',
   LEADER_NOT_CHEF: 'Le responsable doit avoir un compte « Chef d’équipe » actif.',
   CANNOT_CHANGE_OWN_ACCESS: 'Vous ne pouvez pas modifier votre propre rôle ni vous désactiver.',
-  LAST_ADMIN: 'Il doit rester au moins un administrateur RH actif.',
+  LAST_ADMIN: 'Il doit rester au moins un administrateur RH & Paie actif.',
+  PERIOD_EXISTS: 'Une période existe déjà pour ce mois.',
+  PERIOD_FROZEN: 'Période approuvée : elle ne peut plus être modifiée.',
+  PERIOD_EMPTY: 'Aucun salarié dans la période : complétez d’abord les fiches paie.',
+  PERIOD_LOCKED: 'La paie de ce mois est déjà préparée ou approuvée : la fiche ne peut plus changer.',
+  SAME_PERSON: 'Double validation : la personne qui a préparé la paie ne peut pas l’approuver.',
+  BAREME_MISSING: 'Aucun barème en vigueur pour ce mois.',
+  BAREME_BEFORE_APPROVED: 'Date d’effet antérieure à une paie déjà approuvée : choisissez une date plus récente.',
+  BAREME_DATE_TAKEN: 'Un barème existe déjà à cette date d’effet.',
+  CALCULATION_ERRORS: 'Le calcul a échoué pour certains salariés.',
+  RATE_REQUIRED: 'Indiquez le salaire (ou la catégorie et l’échelon) correspondant au mode de paie.',
+  GRADE_UNKNOWN: 'Cette catégorie / échelon n’existe pas dans la grille de salaire.',
+  GRADE_EXISTS: 'Cette catégorie / échelon existe déjà.',
+  GRADE_IN_USE: 'Des salariés utilisent cette ligne de grille.',
+  PROFILE_INCOMPLETE: 'Fiche paie incomplète.',
+  SHEET_EXISTS: 'Une fiche existe déjà pour cette activité et ce mois.',
+  SHEET_SUBMITTED: 'Fiche déjà envoyée à la paie : demandez à la paie de vous la renvoyer.',
+  SHEET_EMPTY: 'Ajoutez au moins un ouvrier avant d’envoyer.',
+  SHEET_HAS_ERRORS: 'Certaines lignes ont une erreur : corrigez-les avant d’envoyer.',
+  DUPLICATE_EMPLOYEE: 'Un ouvrier apparaît deux fois dans la fiche.',
+  EMPLOYEE_UNKNOWN: 'Ouvrier inconnu.',
+  ACTIVITY_KIND_LOCKED: 'Des fiches utilisent déjà cette activité : son type ne peut plus changer.',
   RATE_LIMITED: 'Trop de requêtes, patientez un instant.',
-  NETWORK: 'Serveur EasyRH injoignable.',
+  NETWORK: 'Serveur EasyRH & Paie injoignable.',
   CONFLICT: 'Conflit avec une donnée existante.',
 };
 

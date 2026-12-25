@@ -48,7 +48,7 @@ const envelope: EventEnvelope = {
 describe('catalogue des sujets', () => {
   it('chaque sujet est publié par le bon logiciel, avec son préfixe', () => {
     for (const t of TOPICS) {
-      expect(t.topic.startsWith(APPS[t.producer].topicPrefix)).toBe(true);
+      expect(APPS[t.producer].topicPrefixes.some((p) => t.topic.startsWith(p))).toBe(true);
       expect(canProduce(t.producer, t.topic)).toBe(true);
       for (const other of APP_IDS.filter((a) => a !== t.producer)) expect(canProduce(other, t.topic)).toBe(false);
     }
@@ -62,7 +62,7 @@ describe('catalogue des sujets', () => {
   it("les données individuelles (restricted) ne vont jamais à EasyBI", () => {
     for (const t of TOPICS.filter((x) => x.sensitivity === 'restricted')) expect(t.consumers).not.toContain('easybi');
     expect(canConsume('easybi', 'agri.work.validated')).toBe(false);
-    expect(canConsume('easypaie', 'agri.work.validated')).toBe(true);
+    expect(canConsume('easyrh', 'agri.work.validated')).toBe(true);
   });
 
   it('EasyStock reçoit les lots de récolte et les retours comptables', () => {

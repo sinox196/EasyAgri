@@ -76,7 +76,7 @@ describe('EasyAgri', () => {
     });
   });
 
-  describe('pointage → EasyPaie', () => {
+  describe('pointage → paie', () => {
     it('contrôle les habilitations, la durée du jour, attribue les kilos et publie une journée par personne', async () => {
       const { g, c } = await greenhouseWithCycle(t);
       const a = await worker(t, { displayName: 'Ayari Sami' });
@@ -143,7 +143,7 @@ describe('EasyAgri', () => {
       expect(kgOf(a.id)).toBe('300.000');
       expect(kgOf(b.id)).toBe('100.000');
 
-      // Réouverture : les journées sont retirées d'EasyPaie (envoi sans segment).
+      // Réouverture : les journées sont retirées de la paie (EasyRH & Paie) (envoi sans segment).
       await t.http().post(`${API}/sheets/${id}/reopen`).set(chef.h).send({ reason: 'heures de B corrigées' }).expect(201);
       events = (await outbox(t, 'agri.work.validated')).slice(before + 4);
       expect(events).toHaveLength(2);

@@ -128,7 +128,7 @@ async function main() {
       const gross = employer / 1.1907;
       if (month < current) {
         const approvedOn = addDays(monthEnd(month), 4);
-        await feed('easypaie', 'paie.period.approved', `period:${month}`, {
+        await feed('easyrh', 'paie.period.approved', `period:${month}`, {
           periodId: randomUUID(), period: month, externalKey: `${COMPANY}/PAIE/${month}`,
           headcount: Math.round(38 + SEASON[Number(month.slice(5)) - 1] * 4 + between(-2, 2)),
           gross: f3(gross), net: f3(gross * 0.83), employerCost: f3(employer), contributions: [], costBreakdown: breakdown,

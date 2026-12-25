@@ -14,7 +14,7 @@ command -v openssl >/dev/null || fail "openssl est requis pour générer les sec
 
 env_get() { sed -n "s/^$1=//p" .env | tail -1; }
 
-SECRETS="POSTGRES_PASSWORD EASYSTOCK_DB_PASSWORD EASYHUB_DB_PASSWORD EASYRH_DB_PASSWORD EASYPAIE_DB_PASSWORD EASYAGRI_DB_PASSWORD EASYCOMPTA_DB_PASSWORD EASYBI_DB_PASSWORD HUB_KEY_EASYSTOCK HUB_KEY_EASYRH HUB_KEY_EASYPAIE HUB_KEY_EASYAGRI HUB_KEY_EASYCOMPTA HUB_KEY_EASYBI HUB_ADMIN_KEY EASYSTOCK_JWT_SECRET EASYRH_JWT_SECRET EASYPAIE_JWT_SECRET EASYAGRI_JWT_SECRET EASYCOMPTA_JWT_SECRET EASYBI_JWT_SECRET"
+SECRETS="POSTGRES_PASSWORD EASYSTOCK_DB_PASSWORD EASYHUB_DB_PASSWORD EASYRH_DB_PASSWORD EASYAGRI_DB_PASSWORD EASYCOMPTA_DB_PASSWORD EASYBI_DB_PASSWORD HUB_KEY_EASYSTOCK HUB_KEY_EASYRH HUB_KEY_EASYAGRI HUB_KEY_EASYCOMPTA HUB_KEY_EASYBI HUB_ADMIN_KEY EASYSTOCK_JWT_SECRET EASYRH_JWT_SECRET EASYAGRI_JWT_SECRET EASYCOMPTA_JWT_SECRET EASYBI_JWT_SECRET"
 if [ ! -f .env ]; then
   say "Génération de infra/.env (secrets aléatoires, lisibles par root uniquement)"
   cp .env.example .env
@@ -47,7 +47,6 @@ ensure_db() {
 ensure_db easystock EASYSTOCK_DB_PASSWORD
 ensure_db easyhub EASYHUB_DB_PASSWORD
 ensure_db easyrh EASYRH_DB_PASSWORD
-ensure_db easypaie EASYPAIE_DB_PASSWORD
 ensure_db easyagri EASYAGRI_DB_PASSWORD
 ensure_db easycompta EASYCOMPTA_DB_PASSWORD
 ensure_db easybi EASYBI_DB_PASSWORD
@@ -65,7 +64,6 @@ wait_api() {
 say "Attente des six logiciels"
 wait_api stock-api 4000
 wait_api rh-api 4200
-wait_api paie-api 4400
 wait_api agri-api 4300
 wait_api compta-api 4500
 wait_api bi-api 4600
@@ -86,11 +84,6 @@ if ! docker compose exec -T postgres psql -U postgres -d easyrh -tAc "SELECT 1 F
   ask_admin
   docker compose exec -T -e ZINA_ADMIN_EMAIL="$admin_email" -e ZINA_ADMIN_PASSWORD="$admin_password" rh-api node dist/cli/setup-rh.js
 fi
-if ! docker compose exec -T postgres psql -U postgres -d easypaie -tAc "SELECT 1 FROM users LIMIT 1" | grep -q 1; then
-  ask_admin
-  # Crée aussi le barème légal tunisien de départ (à faire valider par le comptable).
-  docker compose exec -T -e ZINA_ADMIN_EMAIL="$admin_email" -e ZINA_ADMIN_PASSWORD="$admin_password" paie-api node dist/cli/setup-paie.js
-fi
 
 # Logiciels dont la mise en service est la même : administrateur créé si aucun compte n'existe.
 setup_app() {
@@ -109,8 +102,7 @@ SERVER_NAME=$(env_get SERVER_NAME); BACKUP_HOUR=$(env_get BACKUP_HOUR); BACKUP_D
 say "Easy Suite prête"
 echo "  Portail   : http://${SERVER_NAME}"
 echo "  EasyStock : http://${SERVER_NAME}:8101"
-echo "  EasyRH    : http://${SERVER_NAME}:8105"
-echo "  EasyPaie  : http://${SERVER_NAME}:8104"
+echo "  EasyRH & Paie : http://${SERVER_NAME}:8105"
 echo "  EasyAgri  : http://${SERVER_NAME}:8102"
 echo "  EasyCompta: http://${SERVER_NAME}:8103"
 echo "  EasyBI    : http://${SERVER_NAME}:8106"

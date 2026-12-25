@@ -76,3 +76,37 @@ export function employeeBody(f: Fixtures, over: Record<string, unknown> = {}) {
     ...over,
   };
 }
+
+/** Salarié créé par l'API RH (la fiche paie est un prolongement du dossier, même logiciel). */
+export async function rhEmployee(t: TestApp, admin: Session, f: Fixtures, over: Record<string, unknown> = {}): Promise<{ id: string; matricule: string }> {
+  const body = employeeBody(f, {
+    hiredOn: '2025-01-01',
+    contract: { type: 'CDI', payRegime: 'AGRICOLE', position: 'Ouvrier agricole', startOn: '2025-01-01' },
+    ...over,
+  });
+  const r = await t.http().post(`${API}/employees`).set(admin.h).send(body).expect(201);
+  return { id: r.body.id, matricule: r.body.matricule };
+}
+
+/** Fiche paie mensuelle. Sans montant : salaire de la grille (catégorie / échelon). */
+export function profileBody(over: Record<string, unknown> = {}) {
+  return {
+    payMode: 'MENSUEL',
+    baseSalary: null,
+    dailyRate: null,
+    hourlyRate: null,
+    weeklyHours: 48,
+    cnssRegime: 'RSAA',
+    headOfFamily: false,
+    children: 0,
+    technicityPerDay: null,
+    category: 'A',
+    echelon: 1,
+    maritalStatus: 'MARIE',
+    department: 'ZINA FRESH',
+    service: 'Palissage',
+    fonction: 'Ouvrier',
+    paymentMode: 'VIREMENT',
+    ...over,
+  };
+}

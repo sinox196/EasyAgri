@@ -7,8 +7,7 @@ export), installés sur **le serveur de l'entreprise** — pas de cloud — et r
 |---|---|---|
 | **EasyStock** | Gestion de stock : intrants, emballages, produits frais, lots FEFO, inventaires, achats, mobile hors ligne | ✅ disponible |
 | **EasyAgri** | ERP agricole : serres, cycles, traitements et DAR, pointage, pesées, lots, qualité, ventes | ✅ disponible |
-| **EasyRH** | Ressources humaines : dossiers salariés, contrats, équipes, habilitations, badges QR | ✅ disponible |
-| **EasyPaie** | Paie tunisienne : bulletins, CNSS, IRPP, virements | ✅ disponible |
+| **EasyRH & Paie** | Dossiers salariés, contrats, habilitations, badges QR ; rendement et notes du chef de production ; paie tunisienne (grille, CNSS, IRPP), bulletins au format Zina Fresh, virements | ✅ disponible |
 | **EasyCompta** | Comptabilité : écritures reçues sans devinette, anomalies, encaissements, balance | ✅ disponible |
 | **EasyBI** | Pilotage : récolte, coût direct par kilo, ventes et marge, trésorerie, alertes | ✅ disponible |
 
@@ -56,8 +55,7 @@ pnpm dev:hub ; pnpm agri:dev:api ; pnpm agri:dev:web
 - [Texte de la vidéo de démonstration](docs/DEMO_VIDEO_DERJA.md) — parcours complet de la suite, bel derja ([en lettres arabes](docs/DEMO_VIDEO_DERJA_AR.md))
 - [Feuille de route](docs/FEUILLE_DE_ROUTE.md) — phases et prochaines tâches
 - [EasyStock](docs/easystock/README.md) — documentation détaillée du logiciel de stock
-- [EasyRH](apps/easyrh/README.md) — référentiel des personnes, badges et habilitations
-- [EasyPaie](apps/easypaie/README.md) — paie tunisienne
+- [EasyRH & Paie](apps/easyrh/README.md) — personnes, rendement du chef de production et paie (un seul logiciel)
 - [EasyAgri](apps/easyagri/README.md) — serres, pointage, récolte, qualité, ventes
 - [EasyCompta](apps/easycompta/README.md) — comptabilité
 - [EasyBI](apps/easybi/README.md) — tableau de bord de la direction
@@ -68,5 +66,5 @@ pnpm dev:hub ; pnpm agri:dev:api ; pnpm agri:dev:web
 
 - **6 لوجيسيالات منفصلين**، كل واحد عندو قاعدة بيانات متاعو، الكل على **سرفور محلي** في الشركة (موش على الإنترنت).
 - **EasyHub** هو اللي يربطهم: كي تصير عملية في لوجيسيال (مثلاً دخول كراتين للمخزن)، توصل وحدها للّوجيسيالات الأخرين. كان يطيح الريزو، حتى شي ما يضيع.
-- **الستة الكل جاهزين**: EasyStock، EasyRH، EasyPaie، EasyAgri، EasyCompta و EasyBI، ومربوطين ببعضهم عن طريق EasyHub.
+- **الخمسة الكل جاهزين**: EasyStock، EasyRH & Paie، EasyAgri، EasyCompta و EasyBI، ومربوطين ببعضهم عن طريق EasyHub.
 - **باش تنصّب**: `cd infra && sudo ./install.sh`، ومن بعد تحل `http://<السرفور>` من أي بي سي.

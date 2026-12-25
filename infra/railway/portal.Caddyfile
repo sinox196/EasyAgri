@@ -15,7 +15,7 @@
 	handle /config.json {
 		header Content-Type application/json
 		header Cache-Control no-store
-		respond `{"label":"{$PORTAL_LABEL}","apps":{"easystock":"{$EASYSTOCK_URL}","easyagri":"{$EASYAGRI_URL}","easycompta":"{$EASYCOMPTA_URL}","easypaie":"{$EASYPAIE_URL}","easyrh":"{$EASYRH_URL}","easybi":"{$EASYBI_URL}"}}` 200
+		respond `{"label":"{$PORTAL_LABEL}","apps":{"easystock":"{$EASYSTOCK_URL}","easyagri":"{$EASYAGRI_URL}","easycompta":"{$EASYCOMPTA_URL}","easyrh":"{$EASYRH_URL}","easybi":"{$EASYBI_URL}"}}` 200
 	}
 	handle {
 		root * /srv/portal

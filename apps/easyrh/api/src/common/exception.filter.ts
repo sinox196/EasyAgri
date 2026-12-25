@@ -14,6 +14,10 @@ interface ErrorBody {
 const UNIQUE: [RegExp, string][] = [
   [/matricule/i, 'MATRICULE_TAKEN'],
   [/email/i, 'EMAIL_TAKEN'],
+  [/month_activityId|activityId/i, 'SHEET_EXISTS'],
+  [/month/i, 'PERIOD_EXISTS'],
+  [/effectiveFrom/i, 'BAREME_DATE_TAKEN'],
+  [/category/i, 'GRADE_EXISTS'],
   [/code/i, 'CODE_TAKEN'],
 ];
 
@@ -40,6 +44,8 @@ export class AllExceptionsFilter implements ExceptionFilter {
       };
     }
     const msg = e instanceof Error ? e.message : '';
+    if (/period_frozen/.test(msg)) return { statusCode: 409, code: 'PERIOD_FROZEN', message: 'PERIOD_FROZEN' };
+    if (/pay_periods_two_people/.test(msg)) return { statusCode: 409, code: 'SAME_PERSON', message: 'SAME_PERSON' };
     if (/contracts_no_overlap/.test(msg)) return { statusCode: 409, code: 'CONTRACT_OVERLAP', message: 'CONTRACT_OVERLAP' };
     if (e instanceof Prisma.PrismaClientKnownRequestError) {
       if (e.code === 'P2002') {

@@ -27,7 +27,7 @@ export default function SheetsPage() {
     <>
       <PageHeader
         title="Pointage"
-        description="Une fiche par équipe et par jour : qui a travaillé, dans quelle serre, à quelle activité, combien d’heures (pauses exclues). Validée, elle part vers EasyPaie."
+        description="Une fiche par équipe et par jour : qui a travaillé, dans quelle serre, à quelle activité, combien d’heures (pauses exclues). Validée, elle part vers la paie (EasyRH & Paie)."
         actions={
           can('work.write') && (
             <Button onClick={() => setOpen(true)}>

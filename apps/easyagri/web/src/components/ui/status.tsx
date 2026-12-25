@@ -13,7 +13,7 @@ export function WorkerStatusBadge({ status }: { status: keyof typeof WORKER_TONE
 }
 
 export function SheetStatusBadge({ status }: { status: 'DRAFT' | 'VALIDATED' }) {
-  return status === 'VALIDATED' ? <Badge tone="success">Validée → EasyPaie</Badge> : <Badge tone="neutral">En saisie</Badge>;
+  return status === 'VALIDATED' ? <Badge tone="success">Validée → paie</Badge> : <Badge tone="neutral">En saisie</Badge>;
 }
 
 const COMPTA: Record<string, { label: string; tone: 'neutral' | 'info' | 'success' | 'danger' }> = {

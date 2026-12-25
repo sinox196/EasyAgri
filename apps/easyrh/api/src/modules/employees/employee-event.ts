@@ -2,6 +2,7 @@ import { enqueueSuiteEvent } from '@easy/suite-node';
 import { Logger } from '@nestjs/common';
 import { toDay, todayTunis } from '../../common/dates';
 import type { Tx } from '../../prisma';
+import { applyRhEmployee } from '../paie/employees.module';
 
 const logger = new Logger('Outbox');
 
@@ -19,7 +20,8 @@ export function currentContract<C extends ContractLike>(contracts: C[], today = 
 }
 
 /**
- * Publie l'état complet du dossier (`rh.employee.upserted`) dans la même transaction que la modification.
+ * Publie l'état complet du dossier (`rh.employee.upserted`) et met à jour la vue paie, dans la même
+ * transaction que la modification.
  * Jamais de CIN, CNSS ni coordonnées : elles ne quittent pas EasyRH.
  */
 export async function emitEmployeeUpserted(tx: Tx, employeeId: string, actorId: string | null) {
@@ -33,15 +35,8 @@ export async function emitEmployeeUpserted(tx: Tx, employeeId: string, actorId: 
     },
   });
   const contract = currentContract(e.contracts);
-  await enqueueSuiteEvent(
-    tx,
-    {
-      topic: 'rh.employee.upserted',
-      version: 1,
-      subject: `employee:${e.id}`,
-      actorId,
-      occurredAt: new Date(),
-      payload: {
+  const occurredAt = new Date();
+  const payload = {
         employeeId: e.id,
         matricule: e.matricule,
         displayName: `${e.lastName} ${e.firstName}`,
@@ -50,12 +45,16 @@ export async function emitEmployeeUpserted(tx: Tx, employeeId: string, actorId: 
         payRegime: contract?.payRegime ?? 'AUCUN',
         siteCodes: e.sites.map((s) => s.site.code).sort(),
         teamCode: e.team?.code ?? null,
-        hiredOn: toDay(e.hiredOn),
+        hiredOn: toDay(e.hiredOn)!,
         leftOn: toDay(e.leftOn),
         badgeToken: e.badgeToken,
         qualifications: e.qualifications.map((q) => ({ code: q.code, validUntil: toDay(q.validUntil) })),
-      },
-    },
+  };
+  // La paie fait partie du même logiciel : sa vue du dossier est mise à jour dans la même transaction.
+  await applyRhEmployee(tx, payload, occurredAt.toISOString());
+  await enqueueSuiteEvent(
+    tx,
+    { topic: 'rh.employee.upserted', version: 1, subject: `employee:${e.id}`, actorId, occurredAt, payload },
     (msg) => logger.error(msg),
   );
 }

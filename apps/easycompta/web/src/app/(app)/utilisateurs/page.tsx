@@ -47,7 +47,7 @@ interface SuiteStatus {
 
 const TOPIC_LABELS: Record<string, string> = {
   'agri.invoice.issued': 'Factures de vente (EasyAgri)',
-  'paie.period.approved': 'Paies approuvées (EasyPaie)',
+  'paie.period.approved': 'Paies approuvées (EasyRH & Paie)',
   'stock.movement.posted': 'Mouvements de stock valorisés (EasyStock)',
 };
 
@@ -224,7 +224,7 @@ export default function UsersPage() {
         <Card>
           <CardHeader
             title="Liaison Easy Suite (EasyHub)"
-            description="EasyCompta reçoit les factures d’EasyAgri, les paies d’EasyPaie et les mouvements valorisés d’EasyStock, et les comptabilise selon les règles d’imputation ; il renvoie à chaque logiciel le statut de sa pièce, et à EasyAgri les encaissements."
+            description="EasyCompta reçoit les factures d’EasyAgri, les paies de la paie (EasyRH & Paie) et les mouvements valorisés d’EasyStock, et les comptabilise selon les règles d’imputation ; il renvoie à chaque logiciel le statut de sa pièce, et à EasyAgri les encaissements."
             actions={
               <>
                 <Button size="sm" variant="outline" loading={sync.isPending} onClick={() => sync.mutate()}>
@@ -267,7 +267,7 @@ export default function UsersPage() {
                         <span className={s.outbox.pending ? 'text-amber-700' : ''}> · {s.outbox.pending} en attente</span>
                         {s.outbox.failed > 0 && <span className="font-semibold text-danger"> · {s.outbox.failed} en échec</span>}
                       </p>
-                      <p className="text-xs text-muted-foreground">Statut des pièces → EasyAgri, EasyPaie, EasyStock, EasyBI · encaissements → EasyAgri, EasyBI.</p>
+                      <p className="text-xs text-muted-foreground">Statut des pièces → EasyAgri, EasyRH & Paie, EasyStock, EasyBI · encaissements → EasyAgri, EasyBI.</p>
                       {s.outbox.lastError && <p className="mt-1 text-xs text-danger">Dernière erreur : {s.outbox.lastError}</p>}
                     </div>
                   </div>

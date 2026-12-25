@@ -16,10 +16,14 @@ const envSchema = z.object({
     .optional()
     .transform((v) => v === 'true'),
   COMPANY_ID: z.string().min(1).default('zina-fresh'),
+  COMPANY_NAME: z.string().min(1).default('Zina Fresh'),
+  COMPANY_CNSS: z.string().optional(),
+  COMPANY_TAX_ID: z.string().optional(),
   MATRICULE_PREFIX: z.string().regex(/^[A-Z]{1,6}$/).default('ZF'),
   RATE_LIMIT_PER_MINUTE: z.coerce.number().default(300),
   HUB_URL: z.string().url().optional(),
   HUB_API_KEY: z.string().min(24).optional(),
+  HUB_PULL_INTERVAL_MS: z.coerce.number().int().min(500).default(5000),
   HUB_RELAY_INTERVAL_MS: z.coerce.number().int().min(500).default(5000),
 });
 

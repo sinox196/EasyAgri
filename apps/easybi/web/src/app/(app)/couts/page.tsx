@@ -131,7 +131,7 @@ export default function CostsPage() {
                 </Card>
               </div>
               <Method>
-                Méthode : main-d’œuvre = coût employeur que EasyPaie ventile sur chaque cycle de culture (heures pointées dans EasyAgri) ; intrants = sorties de stock EasyStock
+                Méthode : main-d’œuvre = coût employeur que la paie (EasyRH & Paie) ventile sur chaque cycle de culture (heures pointées dans EasyAgri) ; intrants = sorties de stock EasyStock
                 référencées à un cycle (identifiant du cycle ou code « serre-campagne »), en dinars. La main-d’œuvre sans cycle (station, administration) reste hors coût direct.
                 Un mois est provisoire tant qu’il est en cours ou que sa paie n’est pas approuvée.
               </Method>

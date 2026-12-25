@@ -244,7 +244,7 @@ model Treatment {
   @@map("treatments")
 }
 
-/// Fiche de pointage d'une équipe pour une journée. Validée par le chef de culture, elle part vers EasyPaie.
+/// Fiche de pointage d'une équipe pour une journée. Validée par le chef de culture, elle part vers la paie (EasyRH & Paie).
 model WorkSheet {
   id            String      @id @default(uuid()) @db.Uuid
   workDate      DateTime    @db.Date
@@ -410,7 +410,7 @@ model Counter {
   @@map("counters")
 }
 
-/// Coût main-d'œuvre reçu d'EasyPaie (`paie.period.approved`) : totaux par centre de coût et par cycle.
+/// Coût main-d'œuvre reçu de la paie (EasyRH & Paie) (`paie.period.approved`) : totaux par centre de coût et par cycle.
 model LaborCost {
   id           String   @id @default(uuid()) @db.Uuid
   month        String
@@ -472,7 +472,7 @@ model InboxEvent {
   @@map("inbox_events")
 }
 
-/// Dernière journée envoyée à EasyPaie par salarié et par date (empreinte des segments) :
+/// Dernière journée envoyée à la paie (EasyRH & Paie) par salarié et par date (empreinte des segments) :
 /// évite les envois en double et permet de retirer une journée dont la fiche est rouverte.
 model PublishedWorkDay {
   workerId    String   @db.Uuid

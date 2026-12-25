@@ -60,7 +60,7 @@ export class KpiService {
   }
 
   /**
-   * Coûts directs de production par mois et par serre : main-d'œuvre ventilée par EasyPaie sur les cycles,
+   * Coûts directs de production par mois et par serre : main-d'œuvre ventilée par la paie sur les cycles,
    * intrants sortis d'EasyStock au nom d'un cycle (référence CYCLE : identifiant ou code « SERRE-… »).
    */
   async production(from: string, to: string) {
@@ -121,7 +121,7 @@ export class KpiService {
       months: months.map((mo) => {
         const b = byMonth.get(mo)!;
         const p = payrollBy.get(mo);
-        // Chiffres provisoires : mois en cours, ou paie du mois pas encore approuvée dans EasyPaie.
+        // Chiffres provisoires : mois en cours, ou paie du mois pas encore approuvée dans EasyRH & Paie.
         return { month: mo, ...view(b), payroll: p ? t(m(p.employerCost)) : null, headcount: p?.headcount ?? null, provisional: mo >= current || !p };
       }),
       greenhouses: [...byGh.entries()].sort(([a], [b]) => (a === UNASSIGNED ? 1 : b === UNASSIGNED ? -1 : a.localeCompare(b))).map(([g, b]) => ({ greenhouse: g, ...view(b) })),
@@ -276,7 +276,7 @@ export class KpiService {
     if (blocked.length - recalled) out.push({ code: 'LOT_BLOCKED', severity: 'warning', text: `${blocked.length - recalled} lot(s) bloqué(s) par la qualité ces 30 derniers jours.`, href: '/recolte' });
     if (provisional) out.push({ code: 'LOT_PROVISIONAL', severity: 'warning', text: `${provisional} lot(s) en attente de libération depuis plus de 2 jours.`, href: '/recolte' });
     for (const r of rejected) out.push({ code: 'DOC_REJECTED', severity: 'warning', text: `${r._count} pièce(s) ${SOURCE_LABELS[r.sourceApp] ?? r.sourceApp} rejetée(s) par EasyCompta : chiffres provisoires.`, href: '/sources' });
-    if (!payroll && Number(today.slice(8, 10)) > 10) out.push({ code: 'PAYROLL_MISSING', severity: 'info', text: `Paie de ${prev} pas encore approuvée dans EasyPaie : coûts du mois provisoires.`, href: '/couts' });
+    if (!payroll && Number(today.slice(8, 10)) > 10) out.push({ code: 'PAYROLL_MISSING', severity: 'info', text: `Paie de ${prev} pas encore approuvée dans EasyRH & Paie : coûts du mois provisoires.`, href: '/couts' });
     const split = addDays(today, -6);
     const recent = last14.filter((l) => toDay(l.harvestedOn)! >= split).reduce((a, l) => a + m(l.netKg), 0);
     const before = last14.filter((l) => toDay(l.harvestedOn)! < split).reduce((a, l) => a + m(l.netKg), 0);

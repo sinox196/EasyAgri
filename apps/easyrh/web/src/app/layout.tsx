@@ -5,7 +5,7 @@ import { ReactNode } from 'react';
 import { Providers } from '@/providers';
 
 export const metadata: Metadata = {
-  title: { default: 'EasyRH', template: '%s · EasyRH' },
+  title: { default: 'EasyRH & Paie', template: '%s · EasyRH & Paie' },
   description: 'Zina Fresh — ressources humaines',
   icons: { icon: '/icon.svg' },
 };

@@ -269,7 +269,7 @@ export default function EmployeePage({ params }: { params: Promise<{ id: string 
         <Card>
           <CardHeader
             title="Données personnelles"
-            description="CIN, CNSS et coordonnées ne quittent jamais EasyRH. Chaque consultation est inscrite au journal."
+            description="CIN, CNSS et coordonnées ne quittent jamais EasyRH & Paie. Chaque consultation est inscrite au journal."
             actions={
               identity &&
               can('identity.write') && (

@@ -70,3 +70,11 @@
   .no-print { display: none !important; }
   body { background: white; }
 }
+
+/* Bulletins de paie : une page A4 par bulletin, sans le cadre de l'application. */
+@media print {
+  @page { size: A4; margin: 10mm; }
+  .bulletin { padding: 0; max-width: none; box-shadow: none; }
+  .slip + .slip { break-before: page; }
+  .bulletin table, .bulletin tr { break-inside: avoid; }
+}

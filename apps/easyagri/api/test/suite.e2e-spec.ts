@@ -9,12 +9,11 @@ import { API, createTestApp, Session, TestApp, userWithRole } from './helpers';
 
 /**
  * EasyAgri dans la suite, sur un vrai EasyHub (dans le processus, même PostgreSQL) :
- * EasyRH → salarié ; journée validée → EasyPaie ; lot → EasyStock / EasyBI ; facture → EasyCompta ;
+ * EasyRH → salarié ; journée validée → paie ; lot → EasyStock / EasyBI ; facture → EasyCompta ;
  * retours : coût de paie par cycle, intrants EasyStock, statut et encaissement EasyCompta.
  */
 const KEYS: Partial<Record<AppId, string>> = {
   easyrh: 'rh-key-e2e-0123456789abcdef0',
-  easypaie: 'paie-key-e2e-0123456789abcdef',
   easyagri: 'agri-key-e2e-0123456789abcdef',
   easystock: 'stock-key-e2e-0123456789abcd',
   easycompta: 'compta-key-e2e-0123456789abcd',
@@ -25,7 +24,7 @@ function envelope(source: AppId, topic: string, subject: string, payload: Record
   return { eventId: randomUUID(), topic, version: 1, source, companyId: 'zina-fresh', subject, occurredAt, payload };
 }
 
-describe('Easy Suite : EasyAgri ↔ EasyRH, EasyPaie, EasyStock, EasyCompta, EasyBI', () => {
+describe('Easy Suite : EasyAgri ↔ EasyRH & Paie, EasyStock, EasyCompta, EasyBI', () => {
   let t: TestApp;
   let admin: Session;
   let hubService: HubService;
@@ -108,8 +107,8 @@ describe('Easy Suite : EasyAgri ↔ EasyRH, EasyPaie, EasyStock, EasyCompta, Eas
     const sent = await hubService.syncNow();
     expect(sent.sent.failed).toBe(0);
 
-    // 3. EasyPaie reçoit la journée (kilos attribués), EasyStock et EasyBI le lot, jamais EasyBI la journée.
-    const paie = await hub.client('easypaie').pull({ limit: 500 });
+    // 3. La paie (EasyRH & Paie) reçoit la journée (kilos attribués), EasyStock et EasyBI le lot, jamais EasyBI la journée.
+    const paie = await hub.client('easyrh').pull({ limit: 500 });
     // (l'outbox peut contenir les événements d'autres fichiers de test : on cible ceux de ce test)
     const workday = paie.events.find((e) => e.topic === 'agri.work.validated' && (e.payload as { employeeId: string }).employeeId === employeeId)!;
     expect(workday.payload).toMatchObject({
@@ -141,8 +140,8 @@ describe('Easy Suite : EasyAgri ↔ EasyRH, EasyPaie, EasyStock, EasyCompta, Eas
     expect(invEvent.payload).toMatchObject({ invoiceNumber: issued.body.number, totalInclTax: '650.000', market: 'LOCAL' });
 
     // 5. Retours : coût de paie par cycle, intrant imputé au cycle, statut et encaissement comptables.
-    await hub.client('easypaie').publish([
-      envelope('easypaie', 'paie.period.approved', 'period:2026-11', {
+    await hub.client('easyrh').publish([
+      envelope('easyrh', 'paie.period.approved', 'period:2026-11', {
         periodId: randomUUID(), period: '2026-11', externalKey: 'zina-fresh/PAIE/2026-11', headcount: 12,
         gross: '9000.000', net: '7600.000', employerCost: '10500.000', contributions: [{ code: 'CNSS_PATRONALE', amount: '1100.000' }],
         costBreakdown: [

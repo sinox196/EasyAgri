@@ -41,29 +41,25 @@ jobs:
         env:
           PGPASSWORD: easy
         run: |
-          for db in easyrh_test easypaie_test easyagri_test easycompta_test easybi_test; do
+          for db in easyrh_test easyagri_test easycompta_test easybi_test; do
             psql -h localhost -U easy -d postgres -v ON_ERROR_STOP=1 -c "CREATE DATABASE $db"
           done
       - name: Build shared packages and EasyHub
         run: pnpm build:packages
       - name: Prisma clients (one per application)
         run: |
-          for app in stock rh paie agri compta bi; do pnpm --filter @easy/$app-api exec prisma generate; done
+          for app in stock rh agri compta bi; do pnpm --filter @easy/$app-api exec prisma generate; done
       - name: Typecheck (all workspaces)
         run: pnpm -r typecheck
       - name: Unit tests (packages, contracts, EasyHub on PostgreSQL, mobile sync engine)
         run: pnpm test
       - name: EasyStock integration tests (PostgreSQL, with an in-process EasyHub)
         run: pnpm stock:test:e2e
-      - name: EasyRH integration tests (PostgreSQL, with an in-process EasyHub)
+      - name: EasyRH & Paie integration tests (RH, rendement, Tunisian payroll, Agri → Paie → Compta via EasyHub)
         run: pnpm rh:test:e2e
         env:
           DATABASE_URL_TEST: postgresql://easy:easy@localhost:5432/easyrh_test
-      - name: EasyPaie integration tests (Tunisian payroll, RH → Paie → Compta via EasyHub)
-        run: pnpm paie:test:e2e
-        env:
-          DATABASE_URL_TEST: postgresql://easy:easy@localhost:5432/easypaie_test
-      - name: EasyAgri integration tests (harvest, station, sales, Agri → Paie / Stock / Compta via EasyHub)
+      - name: EasyAgri integration tests (harvest, station, sales, Agri → RH & Paie / Stock / Compta via EasyHub)
         run: pnpm agri:test:e2e
         env:
           DATABASE_URL_TEST: postgresql://easy:easy@localhost:5432/easyagri_test
@@ -79,10 +75,8 @@ jobs:
         run: pnpm --filter @easy/stock-api build
       - name: EasyStock web build
         run: pnpm --filter @easy/stock-web build
-      - name: EasyRH API and web builds
+      - name: EasyRH & Paie API and web builds
         run: pnpm --filter @easy/rh-api build && pnpm --filter @easy/rh-web build
-      - name: EasyPaie API and web builds
-        run: pnpm --filter @easy/paie-api build && pnpm --filter @easy/paie-web build
       - name: EasyAgri, EasyCompta and EasyBI API and web builds
         run: |
           for app in agri compta bi; do pnpm --filter @easy/$app-api build && pnpm --filter @easy/$app-web build; done
@@ -117,8 +111,6 @@ jobs:
       - run: docker build -t easy/stock-ai apps/easystock/ai
       - run: docker build -f infra/docker/rh-api.Dockerfile -t easy/rh-api .
       - run: docker build -f infra/docker/rh-web.Dockerfile -t easy/rh-web .
-      - run: docker build -f infra/docker/paie-api.Dockerfile -t easy/paie-api .
-      - run: docker build -f infra/docker/paie-web.Dockerfile -t easy/paie-web .
       - run: docker build -f infra/docker/agri-api.Dockerfile -t easy/agri-api .
       - run: docker build -f infra/docker/agri-web.Dockerfile -t easy/agri-web .
       - run: docker build -f infra/docker/compta-api.Dockerfile -t easy/compta-api .

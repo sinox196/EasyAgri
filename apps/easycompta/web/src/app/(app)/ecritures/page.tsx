@@ -38,7 +38,7 @@ function Entries() {
     <>
       <PageHeader
         title="Écritures"
-        description="Journal général : pièces reçues d’EasyAgri, EasyPaie et EasyStock, encaissements et saisies. Une pièce validée ne se modifie plus : elle se contrepasse."
+        description="Journal général : pièces reçues d’EasyAgri, EasyRH & Paie et EasyStock, encaissements et saisies. Une pièce validée ne se modifie plus : elle se contrepasse."
         actions={
           <>
             <Button variant="outline" onClick={() => void download(`/reports/journal.csv?${new URLSearchParams({ from: f.from, to: f.to, ...(f.journal ? { journal: f.journal } : {}) })}`)}>

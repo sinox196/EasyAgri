@@ -14,7 +14,7 @@ import { API, createTestApp, Session, TestApp, userWithRole } from './helpers';
  */
 const KEYS: Partial<Record<AppId, string>> = {
   easyagri: 'agri-key-e2e-0123456789abcdef',
-  easypaie: 'paie-key-e2e-0123456789abcdef',
+  easyrh: 'rh-key-e2e-0123456789abcdef0',
   easystock: 'stock-key-e2e-0123456789abcd',
   easycompta: 'compta-key-e2e-0123456789abcd',
   easybi: 'bi-key-e2e-0123456789abcdef00',
@@ -111,8 +111,8 @@ describe('EasyBI', () => {
       invoice('F-BI-2', 1, { market: 'LOCAL', currency: 'TND', rate: '1.000000', issuedOn: '2026-11-20', dueOn: '2026-11-30', kg: '500.000', amount: '1250.000' }),
       invoice('F-BI-3', 1, { market: 'LOCAL', currency: 'TND', rate: '1.000000', issuedOn: today, dueOn: addDays(today, 20), kg: '400.000', amount: '1000.000' }),
     ]);
-    await hub.client('easypaie').publish([
-      envelope('easypaie', 'paie.period.approved', 'period:2026-11', {
+    await hub.client('easyrh').publish([
+      envelope('easyrh', 'paie.period.approved', 'period:2026-11', {
         periodId: randomUUID(),
         period: '2026-11',
         externalKey: 'zina-fresh/PAIE/2026-11',

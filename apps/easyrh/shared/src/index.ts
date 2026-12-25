@@ -6,3 +6,4 @@ z.config(z.locales.fr());
 export * from './roles';
 export * from './enums';
 export * from './schemas';
+export * from './paie';

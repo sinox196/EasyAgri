@@ -152,7 +152,7 @@ async function main() {
       if (mo < thisMonth) await stock('ADJUSTMENT_OUT', 'ENG-NPK', 'Engrais NPK 20-20-20', -Math.round(kgNpk * between(0.7, 0.95)), 2.45, `${month}-${lastDay}`);
       if (SEASON[mo - 1] >= 4) await stock('RECEIPT', 'EMB-BARQ-250', 'Barquette 250 g', Math.round(between(8000, 20000)), 0.085, d5);
 
-      // Paie : approuvée dans EasyPaie et transmise pour chaque mois terminé.
+      // Paie : approuvée dans EasyRH & Paie et transmise pour chaque mois terminé.
       if (mo < thisMonth) {
         const headcount = Math.round(18 + SEASON[mo - 1] * 4 + between(-2, 2));
         const gross = Math.round(headcount * between(690, 760) * 1000) / 1000;
@@ -166,13 +166,13 @@ async function main() {
           { code: 'TFP', amount: f3(c(0.01)) },
           { code: 'FOPROLOS', amount: f3(c(0.01)) },
         ];
-        // Novembre : une retenue d'assurance groupe ajoutée dans EasyPaie, sans règle d'imputation (anomalie).
+        // Novembre : une retenue d'assurance groupe ajoutée dans la paie, sans règle d'imputation (anomalie).
         if (mo === thisMonth - 1) contributions.push({ code: 'ASSURANCE_GROUPE', amount: f3(headcount * 8) });
         const sal = contributions.filter((x) => !['CNSS_PATRONALE', 'AT', 'TFP', 'FOPROLOS'].includes(x.code)).reduce((a, x) => a + Number(x.amount), 0);
         const pat = contributions.filter((x) => ['CNSS_PATRONALE', 'AT', 'TFP', 'FOPROLOS'].includes(x.code)).reduce((a, x) => a + Number(x.amount), 0);
         const externalKey = `${COMPANY}/PAIE/${month}`;
         await post(prisma, {
-          sourceApp: 'easypaie',
+          sourceApp: 'easyrh',
           topic: 'paie.period.approved',
           externalKey,
           occurredAt: at(addDays(`${month}-01`, 33)),

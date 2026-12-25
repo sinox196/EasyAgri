@@ -3,8 +3,8 @@
 #   :8101  EasyStock (interface web + API /api/v1 pour l'application mobile)
 #   :8102  EasyAgri
 #   :8103  EasyCompta
-#   :8104  EasyPaie
-#   :8105  EasyRH
+#   :8104  ancienne adresse d'EasyPaie → renvoie vers :8105
+#   :8105  EasyRH & Paie
 #   :8106  EasyBI
 #
 # HTTP sur le réseau local par défaut. Pour chiffrer (recommandé dès que le Wi-Fi est
@@ -42,8 +42,8 @@
 }
 
 :8104 {
-	encode gzip
-	reverse_proxy paie-web:3000
+	# EasyPaie fait désormais partie d'EasyRH & Paie.
+	redir http://{host}:8105/paie{uri} 301
 }
 
 :8102 {

@@ -1,9 +1,10 @@
 /**
- * Mise en service d'EasyRH pour Zina Fresh (données RÉELLES, pas de démo).
+ * Mise en service d'EasyRH & Paie pour Zina Fresh (données RÉELLES, pas de démo).
  *
  * Crée, une seule fois :
  * - le compte administrateur RH (ZINA_ADMIN_EMAIL / ZINA_ADMIN_PASSWORD, au moins 12 caractères) ;
- * - les sites FERME (serres) et STATION (station de conditionnement).
+ * - les sites FERME (serres) et STATION (station de conditionnement) ;
+ * - pour la paie : le barème légal 2025 et la ligne de grille A / 1 (voir paie-defaults.ts).
  * Les équipes, chefs d'équipe et salariés se saisissent ensuite dans l'interface.
  *
  *   développement : ZINA_ADMIN_EMAIL=… ZINA_ADMIN_PASSWORD=… pnpm rh:setup:zina
@@ -13,6 +14,7 @@
  */
 import { PrismaClient } from '../../generated/prisma';
 import { hashPassword } from '../modules/auth/auth.service';
+import { ensurePaieDefaults } from '../modules/paie/paie-defaults';
 
 const SITES = [
   { code: 'FERME', name: 'Ferme — serres' },
@@ -32,7 +34,7 @@ async function main() {
       console.log(`Compte ${email} déjà présent : inchangé.`);
     } else {
       await prisma.user.create({
-        data: { email, fullName: 'Administrateur RH', role: 'RH_ADMIN', passwordHash: await hashPassword(password), mustChangePassword: false },
+        data: { email, fullName: 'Administrateur RH & Paie', role: 'RH_ADMIN', passwordHash: await hashPassword(password), mustChangePassword: false },
       });
       console.log(`Compte administrateur RH créé : ${email}`);
     }
@@ -40,6 +42,7 @@ async function main() {
       const site = await prisma.site.upsert({ where: { code: s.code }, create: s, update: {} });
       console.log(`Site ${site.code} — ${site.name}`);
     }
+    for (const msg of await ensurePaieDefaults(prisma)) console.log(`Paie : ${msg}`);
   } finally {
     await prisma.$disconnect();
   }

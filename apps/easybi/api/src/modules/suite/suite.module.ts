@@ -9,7 +9,7 @@ import { applyDocumentStatus, applyInvoice, applyLotReceived, applyLotStatus, ap
 
 /**
  * Liaison EasyHub d'EasyBI, en lecture seule : récoltes et qualité (EasyAgri), ventes (EasyAgri),
- * paies approuvées en totaux (EasyPaie), mouvements valorisés (EasyStock), statuts et encaissements
+ * paies approuvées en totaux (EasyRH & Paie), mouvements valorisés (EasyStock), statuts et encaissements
  * (EasyCompta). Aucun sujet « restricted » (données individuelles) n'est reçu ; EasyBI ne publie rien.
  */
 @Injectable()

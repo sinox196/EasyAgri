@@ -56,24 +56,14 @@ Puis `rh-web` → Settings → Networking → **Generate Domain** (port 3000) : 
 Une fois connecté, changer le mot de passe administrateur (bouton « Mot de passe » en haut à droite), puis supprimer
 `ZINA_ADMIN_PASSWORD` des variables de `rh-api`.
 
-## EasyPaie et EasyHub (même projet)
+## EasyHub (même projet)
 
-Quatre services de plus, tous construits depuis la racine du dépôt (Root Directory vide) :
+La paie fait partie d'EasyRH (« EasyRH & Paie ») : pas de service séparé. Il faut seulement le hub :
 
 | Service | Réglages |
 |---|---|
 | `Postgres-PR6X` | second modèle PostgreSQL Railway, réservé à EasyHub (comme la base `easyhub` du serveur local) |
 | `hub` | Dockerfile `infra/docker/hub.Dockerfile`, healthcheck `/health` |
-| `paie-api` | Dockerfile `infra/docker/paie-api.Dockerfile`, healthcheck `/api/v1/health` (timeout 120 s), start command ci-dessous |
-| `paie-web` | Dockerfile `infra/docker/paie-web.Dockerfile`, healthcheck `/connexion`, **Generate Domain** (port 3000) |
-
-Start command de `paie-api` (migrations, puis admin + barème légal au premier démarrage) :
-
-```
-sh -c 'npx prisma migrate deploy && (node dist/cli/setup-paie.js || true) && node dist/main.js'
-```
-
-Générer deux clés (`openssl rand -hex 24`), une pour EasyRH et une pour EasyPaie.
 
 `hub` :
 
@@ -81,39 +71,26 @@ Générer deux clés (`openssl rand -hex 24`), une pour EasyRH et une pour EasyP
 PORT=4100
 HOST=::
 DATABASE_URL=${{Postgres-PR6X.DATABASE_URL}}
-HUB_KEYS=easyrh=<clé RH>,easypaie=<clé Paie>
+HUB_KEYS=easyrh=<clé RH>,…          # une clé par logiciel (openssl rand -hex 24), voir plus bas
 ```
 
-`paie-api` : la paie utilise le Postgres d'EasyRH, mais dans **son propre schéma** `easypaie`.
+`rh-api` : ajouter
 
 ```
-NODE_ENV=production
-PORT=4400
-HOST=::
-DATABASE_URL=${{Postgres.DATABASE_URL}}?schema=easypaie
-JWT_ACCESS_SECRET=<openssl rand -hex 32>
-COOKIE_SECURE=true
-CORS_ORIGINS=https://${{paie-web.RAILWAY_PUBLIC_DOMAIN}}
-COMPANY_ID=zina-fresh
-ZINA_ADMIN_EMAIL=<e-mail de l'administrateur>
-ZINA_ADMIN_PASSWORD=<12 caractères minimum>
 HUB_URL=http://${{hub.RAILWAY_PRIVATE_DOMAIN}}:4100
-HUB_API_KEY=<clé Paie>
+HUB_API_KEY=<clé RH>
+COMPANY_NAME=Zina Fresh             # en-tête des bulletins
+COMPANY_CNSS=<n° employeur, fictif sur Railway>
+COMPANY_TAX_ID=<matricule fiscal, fictif sur Railway>
 ```
 
-`paie-web` :
+Au démarrage, `rh-api` installe le barème légal, la grille A / 1 (528,320 DT, technicité 1,084 DT) et
+les paramètres du bulletin s'ils manquent. Après le redémarrage :
+- les dossiers déjà saisis partent vers le hub (ils attendaient dans `outbox_events`) ;
+- l'état est visible dans EasyRH & Paie → « Comptes et liaison ».
 
-```
-PORT=3000
-API_URL=http://${{paie-api.RAILWAY_PRIVATE_DOMAIN}}:4400
-```
-
-`rh-api` : ajouter `HUB_URL=http://${{hub.RAILWAY_PRIVATE_DOMAIN}}:4100` et `HUB_API_KEY=<clé RH>`.
-
-Après le redémarrage de `rh-api` :
-- les dossiers déjà saisis dans EasyRH partent vers le hub (ils attendaient dans `outbox_events`) ;
-- EasyPaie les reçoit en quelques secondes ;
-- l'état est visible dans EasyPaie → « Comptes et liaison ».
+> Les anciens services `paie-api` / `paie-web` (avant la fusion) ne sont plus construits : leurs
+> Dockerfiles n'existent plus. On peut les supprimer, avec le schéma `easypaie` du Postgres d'EasyRH.
 
 ## EasyAgri, EasyCompta et EasyBI (même projet)
 
@@ -129,7 +106,7 @@ Six services de plus, construits depuis la racine du dépôt (Root Directory vid
 
 Sur Railway seulement, `bi-api` charge au premier démarrage **13 mois de données fictives** (récolte,
 paies, factures, encaissements) pour que les tableaux soient lisibles ; les événements réels d'EasyAgri,
-EasyPaie et EasyCompta s'y ajoutent ensuite. Jamais sur le serveur de Zina Fresh. Les données fictives
+de la paie (EasyRH & Paie) et d'EasyCompta s'y ajoutent ensuite. Jamais sur le serveur de Zina Fresh. Les données fictives
 d'EasyCompta (`demo-compta`) ne sont **pas** chargées ici : elles publieraient des centaines de statuts
 de pièces vers EasyAgri et EasyBI par le hub partagé.
 
@@ -145,9 +122,9 @@ JWT_ACCESS_SECRET=<openssl rand -hex 32>
 COOKIE_SECURE=true
 CORS_ORIGINS=https://${{agri-web.RAILWAY_PUBLIC_DOMAIN}}
 COMPANY_ID=zina-fresh
-COMPANY_NAME=${{paie-api.COMPANY_NAME}}
-ZINA_ADMIN_EMAIL=${{paie-api.ZINA_ADMIN_EMAIL}}           # même compte administrateur que la paie
-ZINA_ADMIN_PASSWORD=${{paie-api.ZINA_ADMIN_PASSWORD}}
+COMPANY_NAME=${{rh-api.COMPANY_NAME}}
+ZINA_ADMIN_EMAIL=${{rh-api.ZINA_ADMIN_EMAIL}}             # même compte administrateur qu'EasyRH & Paie
+ZINA_ADMIN_PASSWORD=${{rh-api.ZINA_ADMIN_PASSWORD}}
 HUB_URL=http://${{hub.RAILWAY_PRIVATE_DOMAIN}}:4100
 HUB_API_KEY=<openssl rand -hex 24>
 AGRI_GREENHOUSES=S01:Serre 1:4000,S02:Serre 2:4000,...    # agri-api seulement
@@ -158,7 +135,7 @@ Web : `PORT=3000`, `API_URL=http://${{agri-api.RAILWAY_PRIVATE_DOMAIN}}:4300` (4
 `hub` : les clés sont lues sur chaque API, il n'y a plus de clé recopiée à la main :
 
 ```
-HUB_KEYS=easystock=${{stock-api.HUB_API_KEY}},easyrh=${{rh-api.HUB_API_KEY}},easypaie=${{paie-api.HUB_API_KEY}},easyagri=${{agri-api.HUB_API_KEY}},easycompta=${{compta-api.HUB_API_KEY}},easybi=${{bi-api.HUB_API_KEY}}
+HUB_KEYS=easystock=${{stock-api.HUB_API_KEY}},easyrh=${{rh-api.HUB_API_KEY}},easyagri=${{agri-api.HUB_API_KEY}},easycompta=${{compta-api.HUB_API_KEY}},easybi=${{bi-api.HUB_API_KEY}}
 ```
 
 ## EasyStock (même projet)
@@ -200,7 +177,6 @@ PORTAL_LABEL=Easy Suite · essai en ligne, données fictives
 EASYSTOCK_URL=https://${{stock-web.RAILWAY_PUBLIC_DOMAIN}}
 EASYAGRI_URL=https://${{agri-web.RAILWAY_PUBLIC_DOMAIN}}
 EASYCOMPTA_URL=https://${{compta-web.RAILWAY_PUBLIC_DOMAIN}}
-EASYPAIE_URL=https://${{paie-web.RAILWAY_PUBLIC_DOMAIN}}
 EASYRH_URL=https://${{rh-web.RAILWAY_PUBLIC_DOMAIN}}
 EASYBI_URL=https://${{bi-web.RAILWAY_PUBLIC_DOMAIN}}
 ```

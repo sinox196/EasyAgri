@@ -18,7 +18,6 @@ SQL
 create easystock "$EASYSTOCK_DB_PASSWORD"
 create easyhub   "$EASYHUB_DB_PASSWORD"
 create easyrh    "$EASYRH_DB_PASSWORD"
-create easypaie  "$EASYPAIE_DB_PASSWORD"
 create easyagri   "$EASYAGRI_DB_PASSWORD"
 create easycompta "$EASYCOMPTA_DB_PASSWORD"
 create easybi     "$EASYBI_DB_PASSWORD"

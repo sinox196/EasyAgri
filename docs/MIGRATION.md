@@ -56,7 +56,7 @@ Un ancien fichier `.xls` (Excel 97-2003) est aussi refusé : l’ouvrir dans Exc
 
 Choisir une date de début de période, idéalement le **1er janvier 2027** :
 
-- **EasyPaie** ne reprend pas les cumuls annuels de l’ancien logiciel : la première paie calculée dans EasyPaie
+- **La paie (EasyRH & Paie)** ne reprend pas les cumuls annuels de l’ancien logiciel : la première paie calculée dans EasyRH & Paie
   doit être celle d’un mois complet, de préférence janvier.
 - **EasyCompta** démarre avec une pièce d’à-nouveaux à cette date (balance de l’ancien logiciel au
   31 décembre).
@@ -74,9 +74,9 @@ l’ordre conseillé et le rappelle sur chaque import (« À importer après… 
 | --- | --- | --- | --- | --- |
 | 1 | EasyRH | Sites | code | FERME et STATION existent déjà |
 | 2 | EasyRH | Équipes | code | rattachées à un site |
-| 3 | EasyRH | Salariés | matricule | contrat en cours, identité (CIN, CNSS…), sortie éventuelle. **Garder les matricules de l’ancien logiciel** : ils relient le salarié à sa paie. Les salariés partent ensuite vers EasyAgri et EasyPaie par EasyHub (quelques secondes). |
+| 3 | EasyRH | Salariés | matricule | contrat en cours, identité (CIN, CNSS…), sortie éventuelle. **Garder les matricules de l’ancien logiciel** : ils relient le salarié à sa paie. Leur fiche paie existe aussitôt (même logiciel) ; ils partent vers EasyAgri par EasyHub (quelques secondes). |
 | 4 | EasyRH | Habilitations | matricule + code | visite médicale, phytosanitaire, CACES… avec leur échéance |
-| 5 | EasyPaie | Fiches paie | matricule | mode de paie et taux, régime CNSS (déduit si vide), chef de famille, enfants, RIB. Les salariés doivent être arrivés d’EasyRH. |
+| 5 | EasyRH & Paie | Grille, puis fiches paie | catégorie + échelon ; matricule | grille : salaire de base et technicité par jour. Fiches : grille ou montant, mode de paie, régime CNSS (déduit si vide), situation familiale, chef de famille, enfants, département, service, fonction, mode de paiement, RIB. |
 | 6 | EasyAgri | Serres | code | surface en m² |
 | 7 | EasyAgri | Cycles | serre + campagne | un seul cycle en cours par serre ; les cycles passés avec leur date de clôture |
 | 8 | EasyAgri | Clients | code | marché local (TND) ou export (devise), délai de paiement |
@@ -110,7 +110,7 @@ l’ordre conseillé et le rappelle sur chaque import (« À importer après… 
 3. Importer dans l’ordre ci-dessus **sur le serveur local de production**. Les données réelles (CIN, CNSS,
    RIB, salaires) restent sur ce serveur (loi organique 2004-63 sur les données personnelles).
 4. Contrôles finaux : tableau de bord de chaque logiciel, balance EasyCompta, valeur du stock, liste des
-   salariés et fiches paie complètes (EasyPaie → Salariés → filtre « Sans fiche paie »).
+   salariés et fiches paie complètes (EasyRH & Paie → Paie → Fiches paie → filtre « Sans fiche paie »).
 
 ## Pour les développeurs
 

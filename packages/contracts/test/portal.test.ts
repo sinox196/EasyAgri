@@ -9,7 +9,7 @@ describe('portail Easy Suite', () => {
     id: string; name: string; domain: string; port: number; status: string;
   }[];
 
-  it('liste les six logiciels, avec le même nom, domaine et port', () => {
+  it('liste les logiciels, avec le même nom, domaine et port', () => {
     expect(portal.map((a) => a.id).sort()).toEqual([...APP_IDS].sort());
     for (const a of portal) {
       const ref = APPS[a.id as keyof typeof APPS];

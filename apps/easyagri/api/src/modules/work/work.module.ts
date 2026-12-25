@@ -210,7 +210,7 @@ export class WorkService {
 
   /**
    * Validation par le chef de culture : contrôles bloquants, attribution des kilos aux cueilleurs,
-   * puis `agri.work.validated` (une journée par personne) vers EasyPaie dans la même transaction.
+   * puis `agri.work.validated` (une journée par personne) vers la paie (EasyRH & Paie) dans la même transaction.
    */
   async validate(u: AuthUser, id: string) {
     const r = await this.prisma.tx(async (tx) => {
@@ -236,7 +236,7 @@ export class WorkService {
     return this.get(id);
   }
 
-  /** Correction après validation : la fiche repasse en saisie et ses journées sont retirées d'EasyPaie jusqu'à la nouvelle validation. */
+  /** Correction après validation : la fiche repasse en saisie et ses journées sont retirées de la paie (EasyRH & Paie) jusqu'à la nouvelle validation. */
   async reopen(u: AuthUser, id: string, reason: string) {
     await this.prisma.tx(async (tx) => {
       const s = await tx.workSheet.findUnique({ where: { id }, include: { segments: true } });

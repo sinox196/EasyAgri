@@ -58,7 +58,7 @@ export default function CyclePage() {
                 <Kpi label="Coût par kilo" value={d.costs.perKg ? dt(d.costs.perKg) : '—'} hint="Provisoire tant que toutes les paies ne sont pas reçues" />
               </div>
               <p className="text-xs text-muted-foreground">
-                Main-d’œuvre reçue d’EasyPaie pour : {d.costs.laborMonths.length ? d.costs.laborMonths.map(monthLabel).join(', ') : 'aucun mois (paie pas encore approuvée)'}.
+                Main-d’œuvre reçue de la paie (EasyRH & Paie) pour : {d.costs.laborMonths.length ? d.costs.laborMonths.map(monthLabel).join(', ') : 'aucun mois (paie pas encore approuvée)'}.
               </p>
               <div className="grid gap-5 lg:grid-cols-2">
                 <Card>

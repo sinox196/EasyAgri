@@ -14,8 +14,59 @@ datasource db {
 enum UserRole {
   RH_ADMIN
   RH_AGENT
+  PAIE_AGENT
+  CHEF_PRODUCTION
   CHEF_EQUIPE
   DIRECTION
+  COMPTABLE
+}
+
+enum PayMode {
+  MENSUEL
+  JOURNALIER
+  HORAIRE
+}
+
+enum CnssRegime {
+  RSNA
+  RSAA
+  RSA
+}
+
+enum PeriodStatus {
+  DRAFT
+  CALCULATED
+  PREPARED
+  APPROVED
+}
+
+enum VariableSource {
+  MANUEL
+  EASYAGRI
+}
+
+enum MaritalStatus {
+  CELIBATAIRE
+  MARIE
+  DIVORCE
+  VEUF
+}
+
+enum PaymentMode {
+  VIREMENT
+  ESPECES
+  CHEQUE
+}
+
+enum RendementKind {
+  HEBDO
+  NOTE_JOURS
+  CRITERES
+}
+
+enum SheetStatus {
+  DRAFT
+  SUBMITTED
 }
 
 enum EmployeeStatus {
@@ -143,6 +194,7 @@ model Employee {
   contracts      Contract[]
   qualifications Qualification[]
   identity       Identity?
+  payEmployee    PayEmployee?
 
   @@index([status])
   @@index([teamId])
@@ -252,4 +304,283 @@ model OutboxEvent {
 
   @@index([status, nextAttemptAt, createdAt])
   @@map("outbox_events")
+}
+
+// ───────────────────────────── Paie ─────────────────────────────
+// La paie fait partie du même logiciel : mêmes comptes, même base. `pay_employees` est la vue paie du
+// dossier salarié, tenue à jour dans la même transaction que chaque modification RH (même identifiant).
+
+/// Vue paie d'un salarié (copie synchrone du dossier RH : nom, contrat en cours, sites, équipe).
+model PayEmployee {
+  id           String    @id @db.Uuid
+  matricule    String    @unique
+  displayName  String
+  status       String
+  contractType String
+  payRegime    String
+  siteCodes    String[]
+  teamCode     String?
+  hiredOn      DateTime  @db.Date
+  leftOn       DateTime? @db.Date
+  rhSyncedAt   DateTime? @db.Timestamptz(3)
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
+
+  rh          Employee        @relation(fields: [id], references: [id], onDelete: Cascade)
+  profile     PayProfile?
+  variables   PayVariable[]
+  payslips    Payslip[]
+  workDays    WorkDay[]
+  rendements  RendementLine[]
+
+  @@index([status])
+  @@map("pay_employees")
+}
+
+/// Fiche paie : rémunération (ou grille catégorie/échelon), situation familiale, régime CNSS, affectation, RIB.
+model PayProfile {
+  employeeId       String        @id @db.Uuid
+  payMode          PayMode
+  baseSalary       Decimal?      @db.Decimal(12, 3)
+  dailyRate        Decimal?      @db.Decimal(12, 3)
+  hourlyRate       Decimal?      @db.Decimal(12, 3)
+  weeklyHours      Int           @default(48)
+  cnssRegime       CnssRegime
+  headOfFamily     Boolean       @default(false)
+  children         Int           @default(0)
+  category         String?
+  echelon          Int?
+  technicityPerDay Decimal?      @db.Decimal(12, 3)
+  maritalStatus    MaritalStatus @default(CELIBATAIRE)
+  department       String?
+  service          String?
+  fonction         String?
+  paymentMode      PaymentMode   @default(VIREMENT)
+  cnssNumber       String?
+  rib              String?
+  bank             String?
+  version          Int           @default(1)
+  updatedById      String?       @db.Uuid
+  updatedAt        DateTime      @updatedAt @db.Timestamptz(3)
+
+  employee PayEmployee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+
+  @@map("pay_profiles")
+}
+
+/// Grille de salaire : catégorie + échelon → salaire de base mensuel et prime de technicité par jour.
+model PayGrade {
+  id               String   @id @default(uuid()) @db.Uuid
+  category         String
+  echelon          Int
+  baseSalary       Decimal  @db.Decimal(12, 3)
+  technicityPerDay Decimal  @default(0) @db.Decimal(12, 3)
+  label            String?
+  updatedAt        DateTime @updatedAt @db.Timestamptz(3)
+
+  @@unique([category, echelon])
+  @@map("pay_grades")
+}
+
+/// Paramètres de la paie (une seule ligne, id = 1).
+model PaySettings {
+  id             Int      @id @default(1)
+  rendementLabel String   @default("Prime de rendement")
+  companyAddress String?
+  companyCnss    String?
+  payDay         Int      @default(11)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
+
+  @@map("pay_settings")
+}
+
+/// Barème versionné par date d'effet (CNSS, IRPP, CSS, SMIG/SMAG). Jamais modifié une fois utilisé.
+model Bareme {
+  id            String   @id @default(uuid()) @db.Uuid
+  effectiveFrom DateTime @unique @db.Date
+  label         String
+  params        Json
+  createdById   String?  @db.Uuid
+  createdAt     DateTime @default(now()) @db.Timestamptz(3)
+
+  periods PayPeriod[]
+
+  @@map("baremes")
+}
+
+/// Période de paie mensuelle. Saisie → calcul → préparation (1re validation) → approbation (2e, autre personne).
+model PayPeriod {
+  id           String       @id @default(uuid()) @db.Uuid
+  month        String       @unique
+  status       PeriodStatus @default(DRAFT)
+  baremeId     String       @db.Uuid
+  calculatedAt DateTime?    @db.Timestamptz(3)
+  preparedById String?      @db.Uuid
+  preparedAt   DateTime?    @db.Timestamptz(3)
+  approvedById String?      @db.Uuid
+  approvedAt   DateTime?    @db.Timestamptz(3)
+  headcount    Int          @default(0)
+  gross        Decimal      @default(0) @db.Decimal(14, 3)
+  net          Decimal      @default(0) @db.Decimal(14, 3)
+  employerCost Decimal      @default(0) @db.Decimal(14, 3)
+  /// Retour d'EasyCompta (compta.document.status).
+  comptaStatus String?
+  comptaNumber String?
+  comptaReason String?
+  createdAt    DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime     @updatedAt @db.Timestamptz(3)
+
+  bareme    Bareme        @relation(fields: [baremeId], references: [id])
+  variables PayVariable[]
+  payslips  Payslip[]
+
+  @@map("pay_periods")
+}
+
+/// Éléments variables du mois pour un salarié (pointage EasyAgri ou saisie).
+model PayVariable {
+  id              String         @id @default(uuid()) @db.Uuid
+  periodId        String         @db.Uuid
+  employeeId      String         @db.Uuid
+  daysWorked      Decimal        @default(0) @db.Decimal(6, 2)
+  hoursWorked     Decimal        @default(0) @db.Decimal(7, 2)
+  absenceDays     Decimal        @default(0) @db.Decimal(6, 2)
+  overtimeNormal  Decimal        @default(0) @db.Decimal(6, 2)
+  overtimeSpecial Decimal        @default(0) @db.Decimal(6, 2)
+  advance         Decimal        @default(0) @db.Decimal(12, 3)
+  items           Json           @default("[]")
+  source          VariableSource @default(MANUEL)
+  updatedById     String?        @db.Uuid
+  updatedAt       DateTime       @updatedAt @db.Timestamptz(3)
+
+  period   PayPeriod   @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  employee PayEmployee @relation(fields: [employeeId], references: [id])
+
+  @@unique([periodId, employeeId])
+  @@map("pay_variables")
+}
+
+/// Bulletin calculé : résultat complet du moteur + totaux en colonnes pour les états.
+model Payslip {
+  id           String     @id @default(uuid()) @db.Uuid
+  periodId     String     @db.Uuid
+  employeeId   String     @db.Uuid
+  regime       CnssRegime
+  siteCode     String?
+  teamCode     String?
+  gross        Decimal    @db.Decimal(12, 3)
+  cnssBase     Decimal    @db.Decimal(12, 3)
+  cnssEmployee Decimal    @db.Decimal(12, 3)
+  irpp         Decimal    @db.Decimal(12, 3)
+  css          Decimal    @db.Decimal(12, 3)
+  net          Decimal    @db.Decimal(12, 3)
+  cnssEmployer Decimal    @db.Decimal(12, 3)
+  employerCost Decimal    @db.Decimal(12, 3)
+  hours        Decimal    @db.Decimal(8, 2)
+  result       Json
+  /// Copie de la fiche, des variables et de l'en-tête du bulletin (lisible même si la fiche change).
+  snapshot     Json
+  createdAt    DateTime   @default(now()) @db.Timestamptz(3)
+
+  period   PayPeriod   @relation(fields: [periodId], references: [id], onDelete: Cascade)
+  employee PayEmployee @relation(fields: [employeeId], references: [id])
+
+  @@unique([periodId, employeeId])
+  @@map("payslips")
+}
+
+/// Journée validée reçue d'EasyAgri (`agri.work.validated`) : base de la prépaie.
+model WorkDay {
+  id          String   @id @default(uuid()) @db.Uuid
+  employeeId  String   @db.Uuid
+  workDate    DateTime @db.Date
+  hours       Decimal  @db.Decimal(6, 2)
+  segments    Json
+  validatedBy String
+  eventId     String   @db.Uuid
+  receivedAt  DateTime @default(now()) @db.Timestamptz(3)
+
+  employee PayEmployee @relation(fields: [employeeId], references: [id])
+
+  @@unique([employeeId, workDate])
+  @@index([workDate])
+  @@map("work_days")
+}
+
+/// Événements reçus d'EasyHub (idempotence, voir @easy/suite-node InboxConsumer).
+model InboxEvent {
+  eventId    String    @id @db.Uuid
+  seq        BigInt
+  topic      String
+  version    Int
+  source     String
+  subject    String
+  payload    Json
+  status     String
+  error      String?
+  receivedAt DateTime  @default(now()) @db.Timestamptz(3)
+  appliedAt  DateTime? @db.Timestamptz(3)
+
+  @@index([status])
+  @@index([seq])
+  @@map("inbox_events")
+}
+
+// ───────────────────── Rendement et notes (chef de production) ─────────────────────
+
+/// Activité notée : récolte, palissage… (HEBDO), assistance, entretien (NOTE_JOURS), chauffeurs (CRITERES).
+model RendementActivity {
+  id        String        @id @default(uuid()) @db.Uuid
+  code      String        @unique
+  label     String
+  kind      RendementKind
+  params    Json
+  isActive  Boolean       @default(true)
+  createdAt DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @db.Timestamptz(3)
+
+  sheets RendementSheet[]
+
+  @@map("rendement_activities")
+}
+
+/// Fiche du mois pour une activité : objectifs des semaines, lignes par ouvrier. Envoyée à la paie par le chef.
+model RendementSheet {
+  id            String      @id @default(uuid()) @db.Uuid
+  month         String
+  activityId    String      @db.Uuid
+  status        SheetStatus @default(DRAFT)
+  data          Json        @default("{}")
+  total         Decimal     @default(0) @db.Decimal(14, 3)
+  createdById   String?     @db.Uuid
+  submittedById String?     @db.Uuid
+  submittedAt   DateTime?   @db.Timestamptz(3)
+  returnReason  String?
+  createdAt     DateTime    @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime    @updatedAt @db.Timestamptz(3)
+
+  activity RendementActivity @relation(fields: [activityId], references: [id])
+  lines    RendementLine[]
+
+  @@unique([month, activityId])
+  @@map("rendement_sheets")
+}
+
+/// Ligne d'un ouvrier : cadences et notes saisies, montant calculé par le serveur.
+model RendementLine {
+  id         String   @id @default(uuid()) @db.Uuid
+  sheetId    String   @db.Uuid
+  employeeId String   @db.Uuid
+  data       Json
+  amount     Decimal  @default(0) @db.Decimal(12, 3)
+  detail     Json     @default("[]")
+  error      String?
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+
+  sheet    RendementSheet @relation(fields: [sheetId], references: [id], onDelete: Cascade)
+  employee PayEmployee    @relation(fields: [employeeId], references: [id])
+
+  @@unique([sheetId, employeeId])
+  @@index([employeeId])
+  @@map("rendement_lines")
 }

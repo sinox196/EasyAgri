@@ -8,12 +8,12 @@ import { API, createTestApp, invoicePayload, Session, TestApp, userWithRole } fr
 
 /**
  * EasyCompta dans la suite, sur un vrai EasyHub (dans le processus, même PostgreSQL) :
- * facture EasyAgri et paie EasyPaie → pièces ; statut et encaissement → EasyAgri (et EasyBI) ;
+ * facture EasyAgri et paie (EasyRH & Paie) → pièces ; statut et encaissement → EasyAgri (et EasyBI) ;
  * EasyBI ne reçoit jamais de données individuelles.
  */
 const KEYS: Partial<Record<AppId, string>> = {
   easyagri: 'agri-key-e2e-0123456789abcdef',
-  easypaie: 'paie-key-e2e-0123456789abcdef',
+  easyrh: 'rh-key-e2e-0123456789abcdef0',
   easystock: 'stock-key-e2e-0123456789abcd',
   easycompta: 'compta-key-e2e-0123456789abcd',
   easybi: 'bi-key-e2e-0123456789abcdef00',
@@ -23,7 +23,7 @@ function envelope(source: AppId, topic: string, subject: string, payload: Record
   return { eventId: randomUUID(), topic, version: 1, source, companyId: 'zina-fresh', subject, occurredAt: new Date().toISOString(), payload };
 }
 
-describe('Easy Suite : EasyCompta ↔ EasyAgri, EasyPaie, EasyBI', () => {
+describe('Easy Suite : EasyCompta ↔ EasyAgri, EasyRH & Paie, EasyBI', () => {
   let t: TestApp;
   let admin: Session;
   let hubService: HubService;
@@ -69,8 +69,8 @@ describe('Easy Suite : EasyCompta ↔ EasyAgri, EasyPaie, EasyBI', () => {
     const inv = invoicePayload({ number: `F-HUB-${Date.now().toString(36)}`, lines: [{ sku: 'TC-VRAC', quantityKg: '100.000', unitPrice: '2.000', amount: '200.000' }] });
     const paieKey = `zina-fresh/PAIE/2026-09-${randomUUID().slice(0, 4)}`;
     await hub.client('easyagri').publish([envelope('easyagri', 'agri.invoice.issued', `invoice:${inv.invoiceNumber}`, inv)]);
-    await hub.client('easypaie').publish([
-      envelope('easypaie', 'paie.period.approved', 'period:2026-09', {
+    await hub.client('easyrh').publish([
+      envelope('easyrh', 'paie.period.approved', 'period:2026-09', {
         periodId: randomUUID(),
         period: '2026-09',
         externalKey: paieKey,
@@ -103,8 +103,8 @@ describe('Easy Suite : EasyCompta ↔ EasyAgri, EasyPaie, EasyBI', () => {
     const status = agri.filter((e) => e.topic === 'compta.document.status').map((e) => e.payload as { externalKey: string; status: string; comptaNumber: string });
     expect(status.find((s) => s.externalKey === inv.externalKey)).toMatchObject({ status: 'ACCEPTED', comptaNumber: vt.number });
     expect(agri.find((e) => e.topic === 'compta.payment.matched' && (e.payload as { invoiceNumber: string }).invoiceNumber === inv.invoiceNumber)?.payload).toMatchObject({ invoiceNumber: inv.invoiceNumber, amount: '200.000', fullyPaid: true });
-    // EasyPaie reçoit le statut de sa paie ; EasyBI reçoit statuts et encaissements (données non individuelles).
-    const paie = (await hub.client('easypaie').pull({ after: 0, limit: 500 })).events.filter((e) => e.topic === 'compta.document.status');
+    // La paie (EasyRH & Paie) reçoit le statut de sa paie ; EasyBI reçoit statuts et encaissements (données non individuelles).
+    const paie = (await hub.client('easyrh').pull({ after: 0, limit: 500 })).events.filter((e) => e.topic === 'compta.document.status');
     expect(paie.map((e) => (e.payload as { externalKey: string }).externalKey)).toContain(paieKey);
     const bi = (await hub.client('easybi').pull({ after: 0, limit: 500 })).events.map((e) => e.topic);
     expect(bi).toEqual(expect.arrayContaining(['compta.document.status', 'compta.payment.matched']));

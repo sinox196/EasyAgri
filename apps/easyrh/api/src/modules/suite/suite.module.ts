@@ -1,50 +1,98 @@
-import { Controller, Get, Injectable, Logger, Module, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { APPS, HubClient } from '@easy/contracts';
-import { OutboxRelay, type FlushReport } from '@easy/suite-node';
+import { Controller, Get, Injectable, Logger, Module, OnModuleDestroy, OnModuleInit, Post } from '@nestjs/common';
+import { APPS, HubClient, topicsFor, type PayloadOf, type agriWorkValidated, type comptaDocumentStatus, type DeliveredEvent } from '@easy/contracts';
+import { InboxConsumer, OutboxRelay, type RawTx } from '@easy/suite-node';
+import { AuditService } from '../../common/audit';
+import { AuthUser, CurrentUser, RequirePermission } from '../../common/context';
+import { toDate } from '../../common/dates';
 import { env } from '../../config/env';
-import { RequirePermission } from '../../common/context';
-import { PrismaService } from '../../prisma';
+import { Prisma, PrismaService, Tx } from '../../prisma';
 
-/** Relais outbox → EasyHub (logique commune dans @easy/suite-node). EasyRH est mono-société : COMPANY_ID. */
+/** Journée validée par EasyAgri : remplace la précédente pour la même date (le dernier envoi fait foi ; vide = retirée). */
+async function applyWorkDay(tx: Tx, ev: DeliveredEvent) {
+  const p = ev.payload as PayloadOf<typeof agriWorkValidated>;
+  const employee = await tx.payEmployee.findUnique({ where: { id: p.employeeId }, select: { id: true } });
+  // Salarié inconnu d'EasyRH : l'événement passe en échec, rejouable une fois le dossier créé.
+  if (!employee) throw new Error(`salarié ${p.matricule} inconnu d'EasyRH`);
+  // Journée vidée par EasyAgri (fiche rouverte) : elle ne compte plus dans la prépaie.
+  if (p.segments.length === 0) {
+    await tx.workDay.deleteMany({ where: { employeeId: p.employeeId, workDate: toDate(p.workDate) } });
+    return;
+  }
+  const hours = p.segments.reduce((a, s) => a + Math.round(Number(s.hours) * 100), 0) / 100;
+  const data = {
+    hours: hours.toFixed(2),
+    segments: p.segments as unknown as Prisma.InputJsonValue,
+    validatedBy: p.validatedBy,
+    eventId: ev.eventId,
+  };
+  await tx.workDay.upsert({
+    where: { employeeId_workDate: { employeeId: p.employeeId, workDate: toDate(p.workDate) } },
+    create: { employeeId: p.employeeId, workDate: toDate(p.workDate), ...data },
+    update: { ...data, receivedAt: new Date() },
+  });
+}
+
+/** Retour d'EasyCompta sur l'écriture de paie : affiché à côté de la période. */
+async function applyComptaStatus(tx: Tx, ev: DeliveredEvent) {
+  const p = ev.payload as PayloadOf<typeof comptaDocumentStatus>;
+  if (p.sourceApp !== 'easyrh') return;
+  const month = /\/PAIE\/(\d{4}-\d{2})$/.exec(p.externalKey)?.[1];
+  if (!month) return;
+  await tx.payPeriod.updateMany({ where: { month }, data: { comptaStatus: p.status, comptaNumber: p.comptaNumber, comptaReason: p.reason } });
+}
+
+/**
+ * Liaison EasyHub d'EasyRH & Paie, dans les deux sens :
+ * - sortie : outbox → hub (`rh.employee.upserted`, `paie.period.approved`) ;
+ * - entrée : hub → paie (`agri.work.validated`, `compta.document.status`).
+ */
 @Injectable()
 export class HubRelayService implements OnModuleInit, OnModuleDestroy {
-  private readonly logger = new Logger('HubRelay');
-  private timer?: NodeJS.Timeout;
-  private running = false;
+  private readonly logger = new Logger('EasyHub');
+  private timers: NodeJS.Timeout[] = [];
+  private busy = { out: false, in: false };
   private lastPurge = 0;
   readonly relay: OutboxRelay;
+  readonly inbox: InboxConsumer;
 
   constructor(prisma: PrismaService) {
     this.relay = new OutboxRelay({ db: prisma, source: 'easyrh', logger: this.logger, companyIdFor: () => env().COMPANY_ID });
+    const asTx = (fn: (tx: Tx, ev: DeliveredEvent) => Promise<void>) => (tx: RawTx, ev: DeliveredEvent) => fn(tx as unknown as Tx, ev);
+    this.inbox = new InboxConsumer({
+      db: prisma,
+      logger: this.logger,
+      handlers: {
+        'agri.work.validated': asTx(applyWorkDay),
+        'compta.document.status': asTx(applyComptaStatus),
+      },
+    });
   }
 
   onModuleInit() {
-    const { HUB_URL, HUB_API_KEY, HUB_RELAY_INTERVAL_MS, NODE_ENV } = env();
+    const { HUB_URL, HUB_API_KEY, HUB_RELAY_INTERVAL_MS, HUB_PULL_INTERVAL_MS, NODE_ENV } = env();
     if (!HUB_URL || !HUB_API_KEY) {
-      this.logger.warn('HUB_URL / HUB_API_KEY absents : les événements restent dans la table outbox_events');
+      this.logger.warn('HUB_URL / HUB_API_KEY absents : EasyRH & Paie fonctionne seul (les événements restent dans outbox_events)');
       return;
     }
-    this.relay.configure(new HubClient({ baseUrl: HUB_URL, apiKey: HUB_API_KEY }));
+    this.configure(new HubClient({ baseUrl: HUB_URL, apiKey: HUB_API_KEY }));
     if (NODE_ENV === 'test') return;
-    this.timer = setInterval(() => void this.tick(), HUB_RELAY_INTERVAL_MS);
-    this.logger.log(`Relais vers EasyHub actif (${HUB_URL})`);
+    this.timers.push(setInterval(() => void this.tickOut(), HUB_RELAY_INTERVAL_MS));
+    this.timers.push(setInterval(() => void this.tickIn(), HUB_PULL_INTERVAL_MS));
+    this.logger.log(`Liaison EasyHub active (${HUB_URL}) — reçoit : ${topicsFor('easyrh').join(', ')}`);
   }
 
   onModuleDestroy() {
-    if (this.timer) clearInterval(this.timer);
+    this.timers.forEach(clearInterval);
   }
 
   configure(client: HubClient | undefined) {
     this.relay.configure(client);
+    this.inbox.configure(client);
   }
 
-  flush(): Promise<FlushReport> {
-    return this.relay.flush();
-  }
-
-  private async tick() {
-    if (this.running) return;
-    this.running = true;
+  private async tickOut() {
+    if (this.busy.out) return;
+    this.busy.out = true;
     try {
       await this.relay.drain();
       if (Date.now() - this.lastPurge > 3_600_000) {
@@ -52,21 +100,67 @@ export class HubRelayService implements OnModuleInit, OnModuleDestroy {
         await this.relay.purgePublished();
       }
     } catch (err) {
-      this.logger.error(`relais : ${String(err)}`);
+      this.logger.error(`envoi : ${String(err)}`);
     } finally {
-      this.running = false;
+      this.busy.out = false;
     }
+  }
+
+  private async tickIn() {
+    if (this.busy.in) return;
+    this.busy.in = true;
+    try {
+      await this.inbox.drain();
+    } catch {
+      // déjà journalisé par InboxConsumer ; nouvel essai au prochain tour
+    } finally {
+      this.busy.in = false;
+    }
+  }
+
+  flush() {
+    return this.relay.flush();
+  }
+
+  /** Synchronisation immédiate (bouton « Synchroniser » et tests). */
+  async syncNow() {
+    const received = await this.inbox.drain();
+    const sent = await this.relay.drain();
+    return { received, sent };
   }
 }
 
 @Controller('suite')
 export class SuiteController {
-  constructor(private readonly hub: HubRelayService) {}
+  constructor(
+    private readonly hub: HubRelayService,
+    private readonly audit: AuditService,
+  ) {}
 
   @Get('status')
   @RequirePermission('users.manage')
   async status() {
-    return { app: APPS.easyrh, companyId: env().COMPANY_ID, outbox: await this.hub.relay.status() };
+    return {
+      app: APPS.easyrh,
+      companyId: env().COMPANY_ID,
+      receives: topicsFor('easyrh'),
+      outbox: await this.hub.relay.status(),
+      inbox: await this.hub.inbox.status(),
+    };
+  }
+
+  @Post('sync')
+  @RequirePermission('users.manage')
+  async sync(@CurrentUser() u: AuthUser) {
+    const r = await this.hub.syncNow();
+    await this.audit.log(u, { action: 'suite.synced', entityType: 'Suite', data: { received: r.received.applied, sent: r.sent.sent } });
+    return r;
+  }
+
+  @Post('retry')
+  @RequirePermission('users.manage')
+  retry() {
+    return this.hub.inbox.retryFailed();
   }
 }
 

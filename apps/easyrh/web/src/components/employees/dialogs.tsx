@@ -97,7 +97,7 @@ export function StatusDialog({ e, action, onClose }: { e: Employee; action: 'sus
       open={!!action}
       onOpenChange={(o) => !o && onClose()}
       title={action ? titles[action] : ''}
-      description={action === 'leave' ? 'Les contrats ouverts s’arrêtent à la date de sortie. EasyPaie et EasyAgri sont prévenus.' : undefined}
+      description={action === 'leave' ? 'Les contrats ouverts s’arrêtent à la date de sortie. La paie et EasyAgri sont mis à jour.' : undefined}
       footer={<Footer onClose={onClose} busy={m.isPending} label="Confirmer" tone={action === 'reactivate' ? undefined : 'danger'} />}
     >
       <form id="dlg" className="space-y-4" onSubmit={(ev: FormEvent) => (ev.preventDefault(), m.mutate())}>

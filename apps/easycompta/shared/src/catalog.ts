@@ -1,7 +1,7 @@
 /** Journaux de la comptabilité de Zina Fresh. Les quatre premiers sont alimentés par les autres logiciels. */
 export const JOURNALS = {
   VT: { label: 'Ventes', source: 'easyagri' },
-  PA: { label: 'Paie', source: 'easypaie' },
+  PA: { label: 'Paie', source: 'easyrh' },
   ST: { label: 'Stocks', source: 'easystock' },
   BQ: { label: 'Banque', source: null },
   OD: { label: 'Opérations diverses', source: null },
@@ -126,7 +126,8 @@ export const ANOMALY_LABELS: Record<string, string> = {
 
 export const SOURCE_LABELS: Record<string, string> = {
   easyagri: 'EasyAgri',
-  easypaie: 'EasyPaie',
+  easyrh: 'EasyRH & Paie',
+  easypaie: 'EasyPaie (ancien)',
   easystock: 'EasyStock',
   easycompta: 'Saisie',
   migration: 'Reprise ancien logiciel',

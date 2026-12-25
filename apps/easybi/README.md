@@ -40,7 +40,7 @@ Rôles : **Administrateur EasyBI** (tout), **Direction** (tout sauf les comptes 
 
 ## Méthode des indicateurs
 
-- **Coût direct par kilo** = (coût employeur que EasyPaie ventile sur les cycles + sorties de stock EasyStock référencées à un cycle) ÷ kilos nets récoltés. Une sortie est rattachée à une serre par l'identifiant du cycle, ou par un code « S03-2026-2027 » dont le préfixe est une serre connue. Les intrants en devise ne sont pas comptés (EasyStock valorise en dinars).
+- **Coût direct par kilo** = (coût employeur que la paie (EasyRH & Paie) ventile sur les cycles + sorties de stock EasyStock référencées à un cycle) ÷ kilos nets récoltés. Une sortie est rattachée à une serre par l'identifiant du cycle, ou par un code « S03-2026-2027 » dont le préfixe est une serre connue. Les intrants en devise ne sont pas comptés (EasyStock valorise en dinars).
 - **Main-d'œuvre hors cycle** (station, administration) : montrée à part, jamais répartie arbitrairement.
 - **Marge** = chiffre d'affaires hors taxes (au cours de la facture) − coût direct du même mois. Ce n'est pas le résultat comptable : il est dans EasyCompta.
 - **Trésorerie** : chaque facture ouverte est attendue à son échéance décalée du retard moyen observé (0 à 60 jours) ; la paie est estimée au coût employeur moyen des trois dernières, versée en fin de mois. Le solde bancaire de départ et les achats ne sont pas encore prévus.

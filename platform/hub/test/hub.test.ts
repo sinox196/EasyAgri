@@ -18,7 +18,7 @@ const KEYS = {
   easystock: 'stock-key-0123456789abcdefghij',
   easycompta: 'compta-key-0123456789abcdefghij',
   easybi: 'bi-key-0123456789abcdefghijklmn',
-  easypaie: 'paie-key-0123456789abcdefghijkl',
+  easyrh: 'rh-key-0123456789abcdefghijklmno',
 };
 const ADMIN = 'admin-key-0123456789abcdefghijk';
 
@@ -100,6 +100,8 @@ describe('configuration', () => {
   it('refuse les clés courtes, les logiciels inconnus et les clés partagées', () => {
     expect(() => parseKeys('easystock=court')).toThrow(/24/);
     expect(() => parseKeys('inconnu=0123456789abcdefghijklmnop')).toThrow(/inconnu/);
+    // Ancienne clé EasyPaie (avant la fusion dans EasyRH & Paie) : ignorée, le hub démarre quand même.
+    expect([...parseKeys('easypaie=0123456789abcdefghijklmnop,easyrh=zyxwvutsrqponmlkjihgfedcba').values()]).toEqual(['easyrh']);
     expect(() => parseKeys('easystock=0123456789abcdefghijklmnop,easyrh=0123456789abcdefghijklmnop')).toThrow(/deux/);
   });
 });
@@ -166,8 +168,8 @@ describe('lecture et curseurs', () => {
     const events = [movementEvent(), movementEvent(), movementEvent()];
     await publish(KEYS.easystock, events);
 
-    // EasyPaie n'est pas abonné aux mouvements de stock.
-    const paie = await app.inject({ method: 'GET', url: '/v1/events', headers: { authorization: `Bearer ${KEYS.easypaie}` } });
+    // EasyRH & Paie n'est pas abonné aux mouvements de stock.
+    const paie = await app.inject({ method: 'GET', url: '/v1/events', headers: { authorization: `Bearer ${KEYS.easyrh}` } });
     expect(paie.json().events).toHaveLength(0);
 
     const h = { authorization: `Bearer ${KEYS.easycompta}` };

@@ -16,7 +16,7 @@ function postingHandler(sourceApp: string, keyOf: (ev: DeliveredEvent) => string
 
 /**
  * Liaison EasyHub d'EasyCompta, dans les deux sens :
- * - entrée : factures de vente (EasyAgri), paies approuvées (EasyPaie), mouvements de stock valorisés
+ * - entrée : factures de vente (EasyAgri), paies approuvées (EasyRH & Paie), mouvements de stock valorisés
  *   (EasyStock) → pièces des journaux VT, PA, ST ;
  * - sortie : statut de chaque pièce (`compta.document.status`) et encaissements lettrés
  *   (`compta.payment.matched`).
@@ -38,7 +38,7 @@ export class HubService implements OnModuleInit, OnModuleDestroy {
       logger: this.logger,
       handlers: {
         'agri.invoice.issued': asTx(postingHandler('easyagri', (ev) => (ev.payload as { externalKey: string }).externalKey)),
-        'paie.period.approved': asTx(postingHandler('easypaie', (ev) => (ev.payload as { externalKey: string }).externalKey)),
+        'paie.period.approved': asTx(postingHandler('easyrh', (ev) => (ev.payload as { externalKey: string }).externalKey)),
         'stock.movement.posted': asTx(postingHandler('easystock', (ev) => stockKey((ev.payload as { movementId: string }).movementId))),
       },
     });

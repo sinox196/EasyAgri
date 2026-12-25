@@ -12,6 +12,12 @@ export interface HubConfig {
 }
 
 /**
+ * Logiciels retirés : leur clé est ignorée (avec un avertissement) au lieu d'empêcher le hub de démarrer.
+ * EasyPaie fait partie d'EasyRH & Paie (`easyrh`) depuis décembre 2026.
+ */
+const RETIRED_APPS = ['easypaie'];
+
+/**
  * HUB_KEYS="easystock=<clé>,easycompta=<clé>" — 24 caractères minimum par clé
  * (générer avec : openssl rand -hex 24).
  */
@@ -21,6 +27,10 @@ export function parseKeys(raw: string | undefined): Map<string, AppId> {
     const idx = part.indexOf('=');
     const app = part.slice(0, idx).trim();
     const key = part.slice(idx + 1).trim();
+    if (RETIRED_APPS.includes(app)) {
+      console.warn(`HUB_KEYS : « ${app} » n'existe plus (intégré à EasyRH & Paie), clé ignorée`);
+      continue;
+    }
     if (idx <= 0 || !(APP_IDS as readonly string[]).includes(app)) throw new Error(`HUB_KEYS : logiciel inconnu dans « ${part.slice(0, 20)}… »`);
     if (key.length < 24) throw new Error(`HUB_KEYS : la clé de ${app} doit faire au moins 24 caractères`);
     if (keys.has(key)) throw new Error('HUB_KEYS : une même clé est utilisée par deux logiciels');

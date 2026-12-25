@@ -11,6 +11,8 @@ import { DashboardModule } from './modules/dashboard/dashboard.module';
 import { EmployeesModule } from './modules/employees/employees.module';
 import { ImportsModule } from './modules/imports/imports.module';
 import { OrgModule } from './modules/org/org.module';
+import { PaieModule } from './modules/paie/periods.module';
+import { RendementModule } from './modules/rendement/rendement.module';
 import { SuiteModule } from './modules/suite/suite.module';
 import { UsersModule } from './modules/users/users.module';
 import { PrismaModule, PrismaService } from './prisma';
@@ -39,6 +41,8 @@ export class HealthController {
     DashboardModule,
     SuiteModule,
     ImportsModule,
+    PaieModule,
+    RendementModule,
   ],
   controllers: [HealthController],
   providers: [

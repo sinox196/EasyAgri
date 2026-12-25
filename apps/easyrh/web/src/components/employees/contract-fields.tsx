@@ -49,7 +49,7 @@ export function ContractFields({ value, onChange, errors = {} }: { value: Contra
           ))}
         </Select>
       </Field>
-      <Field label="Régime" htmlFor="c-regime" required hint="Détermine les règles de paie (EasyPaie).">
+      <Field label="Régime" htmlFor="c-regime" required hint="Détermine le régime CNSS proposé en paie.">
         <Select id="c-regime" value={value.payRegime} onChange={(e) => set('payRegime', e.target.value as PayRegime)}>
           {PAY_REGIMES.map((r) => (
             <option key={r} value={r}>

@@ -20,7 +20,7 @@ sudo ./install.sh
 
 Le script :
 1. génère `infra/.env` avec des secrets aléatoires (droits 600) et demande le nom/IP du serveur ;
-2. construit et démarre PostgreSQL, Redis, EasyHub, EasyStock (API, web, prévision), puis l'API et le web d'EasyRH, EasyPaie, EasyAgri, EasyCompta et EasyBI, la passerelle et les sauvegardes ;
+2. construit et démarre PostgreSQL, Redis, EasyHub, EasyStock (API, web, prévision), puis l'API et le web d'EasyRH & Paie, EasyAgri, EasyCompta et EasyBI, la passerelle et les sauvegardes ;
 3. crée la société **Zina Fresh** (`zina-fresh`), ses dépôts (MAG-INT, MAG-EMB, STATION, FROID),
    un catalogue de départ sans prix, les serres d'EasyAgri (`AGRI_GREENHOUSES` dans `infra/.env`,
    format `S01:Serre 1:4000,S02:Serre 2:4000` = code : nom : surface en m²), le plan comptable
@@ -33,14 +33,14 @@ Ensuite, depuis n'importe quel poste du réseau : `http://<serveur>` (portail), 
 | EasyStock | `http://<serveur>:8101` |
 | EasyAgri | `http://<serveur>:8102` |
 | EasyCompta | `http://<serveur>:8103` |
-| EasyPaie | `http://<serveur>:8104` |
+| EasyRH & Paie (ancienne adresse de la paie, redirigée) | `http://<serveur>:8104` → `:8105/paie` |
 | EasyRH | `http://<serveur>:8105` |
 | EasyBI | `http://<serveur>:8106` |
 
 Le même compte administrateur (e-mail + mot de passe demandés une fois) est créé dans les six
-logiciels (EasyPaie avec le barème légal tunisien de départ, à faire valider par le comptable).
+logiciels (EasyRH & Paie avec le barème légal tunisien et la grille A / 1 de départ, à faire valider par le comptable).
 Sur un serveur déjà installé, relancer `./install.sh` suffit pour ajouter les logiciels manquants : les
-secrets manquants sont ajoutés à `.env` sans toucher aux existants, les bases (`easyrh`, `easypaie`,
+secrets manquants sont ajoutés à `.env` sans toucher aux existants, les bases (`easyrh`,
 `easyagri`, `easycompta`, `easybi`) sont créées, puis les logiciels sont mis en service.
 
 Pour que les lots de récolte entrent dans EasyStock, chaque serre doit livrer un **dépôt** et un
@@ -89,7 +89,7 @@ dans chaque bloc, puis installer le certificat racine (`docker compose exec gate
 | Liaison entre logiciels | voyant du portail ; détail : `GET /v1/status` du hub (voir INTEGRATION.md) |
 | Événements EasyStock en attente / refusés | `GET /api/v1/suite/status` (administrateur) |
 | Événements EasyRH en attente / refusés | EasyRH → « Comptes et liaison » (administrateur RH) |
-| Salariés reçus, paies envoyées à EasyCompta | EasyPaie → « Comptes et liaison » (administrateur paie) |
+| Journées reçues d'EasyAgri, paies envoyées à EasyCompta | EasyRH & Paie → « Comptes et liaison » (administrateur) |
 | Lots reçus de EasyAgri, échecs | EasyStock : `GET /api/v1/suite/status` (champ `inbox`) |
 | Pièces en anomalie | EasyCompta → « Anomalies » |
 | Documents rejetés, fraîcheur des données | EasyBI → « Sources » |

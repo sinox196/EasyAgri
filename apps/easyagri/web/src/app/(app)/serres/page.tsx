@@ -30,7 +30,7 @@ export default function GreenhousesPage() {
     <>
       <PageHeader
         title="Serres et cycles"
-        description="Une serre porte un cycle de culture à la fois (variété, campagne). Le cycle reçoit les heures du pointage, les kilos pesés, le coût de paie (EasyPaie) et les intrants (EasyStock)."
+        description="Une serre porte un cycle de culture à la fois (variété, campagne). Le cycle reçoit les heures du pointage, les kilos pesés, le coût de paie (EasyRH & Paie) et les intrants (EasyStock)."
         actions={
           can('farm.write') && (
             <Button onClick={() => setNewGh(true)}>

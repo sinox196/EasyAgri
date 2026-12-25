@@ -22,7 +22,7 @@ describe('EasyRH — imports de migration', () => {
   it('liste les imports et fournit le modèle Excel', async () => {
     const list = await t.http().get(`${API}/imports`).set(admin.h).expect(200);
     expect(list.body.app).toBe('EasyRH');
-    expect(list.body.kinds.map((k: { kind: string }) => k.kind)).toEqual(['sites', 'equipes', 'salaries', 'habilitations']);
+    expect(list.body.kinds.map((k: { kind: string }) => k.kind)).toEqual(['sites', 'equipes', 'salaries', 'habilitations', 'grille', 'profils']);
     const tpl = await t
       .http()
       .get(`${API}/imports/salaries/modele`)

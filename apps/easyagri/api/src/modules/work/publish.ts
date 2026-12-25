@@ -46,7 +46,7 @@ export function splitByHours(total: number, weights: number[]): number[] {
 /**
  * Publie `agri.work.validated` pour chaque salarié et la date : l'état complet de sa journée
  * (segments de toutes les fiches validées). Une journée vidée (fiche rouverte) part aussi, sans
- * segment : EasyPaie retire alors la journée. Rien n'est envoyé si la journée n'a pas changé depuis
+ * segment : la paie retire alors la journée. Rien n'est envoyé si la journée n'a pas changé depuis
  * le dernier envoi (table `published_work_days`).
  */
 export async function publishWorkDays(tx: Tx, day: string, workerIds: string[], validatedBy: string, actorId: string | null) {

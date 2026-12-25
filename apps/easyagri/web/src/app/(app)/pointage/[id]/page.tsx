@@ -90,7 +90,7 @@ function Editor({ sheet }: { sheet: Sheet }) {
     mutationFn: () => api<Sheet>(`/sheets/${sheet.id}/validate`, { method: 'POST' }),
     onSuccess: (s) => {
       refresh(s);
-      toast.success('Fiche validée : journées transmises à EasyPaie');
+      toast.success('Fiche validée : journées transmises à la paie (EasyRH & Paie)');
     },
     onError: (e) => {
       if (e instanceof ApiError && e.code === 'SEGMENT_ERRORS') setIssues(e.details as SegmentIssue[]);
@@ -372,7 +372,7 @@ function Editor({ sheet }: { sheet: Sheet }) {
           )}
           {sheet.status === 'VALIDATED' && (
             <p className="border-t border-border p-3 text-xs text-muted-foreground">
-              Les kilos de chaque serre et du jour sont répartis entre les cueilleurs au prorata de leurs heures de récolte ; une pesée plus tardive met à jour la répartition et EasyPaie.
+              Les kilos de chaque serre et du jour sont répartis entre les cueilleurs au prorata de leurs heures de récolte ; une pesée plus tardive met à jour la répartition et la paie (EasyRH & Paie).
             </p>
           )}
         </Card>
@@ -426,7 +426,7 @@ function ReopenDialog({ open, onClose, sheetId, onDone }: { open: boolean; onClo
     onSuccess: (s) => {
       onDone(s);
       onClose();
-      toast.success('Fiche rouverte : ses journées sont retirées d’EasyPaie jusqu’à la nouvelle validation');
+      toast.success('Fiche rouverte : ses journées sont retirées de la paie (EasyRH & Paie) jusqu’à la nouvelle validation');
     },
   });
   return (
@@ -434,7 +434,7 @@ function ReopenDialog({ open, onClose, sheetId, onDone }: { open: boolean; onClo
       open={open}
       onOpenChange={(o) => !o && onClose()}
       title="Rouvrir la fiche"
-      description="Les journées de cette fiche sont retirées de la prépaie (EasyPaie) jusqu’à ce qu’elle soit validée de nouveau."
+      description="Les journées de cette fiche sont retirées de la prépaie (EasyRH & Paie) jusqu’à ce qu’elle soit validée de nouveau."
       footer={
         <>
           <Button variant="outline" onClick={onClose}>

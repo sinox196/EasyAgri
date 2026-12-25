@@ -1,5 +1,18 @@
 import { Column, ImportRegistry, Issue, issue, Line } from '@easy/import-kit';
-import { CONTRACT_LABELS, CONTRACT_TYPES, PAY_REGIMES, QUALIFICATION_PRESETS } from '@easy/rh-shared';
+import {
+  CNSS_REGIMES,
+  CONTRACT_LABELS,
+  CONTRACT_TYPES,
+  defaultCnssRegime,
+  MARITAL_LABELS,
+  MARITAL_STATUSES,
+  PAY_MODE_LABELS,
+  PAY_MODES,
+  PAY_REGIMES,
+  PAYMENT_MODE_LABELS,
+  PAYMENT_MODES,
+  QUALIFICATION_PRESETS,
+} from '@easy/rh-shared';
 import { env } from '../../config/env';
 import { AuthUser } from '../../common/context';
 import { toDate } from '../../common/dates';
@@ -31,6 +44,9 @@ function badCodes(lines: Line[], key: string, header: string): Issue[] {
     return values.filter((x) => !CODE_RE.test(x)).map((x) => issue(l.line, header, 'majuscules, chiffres, - et _ uniquement (20 caractères au plus)', x));
   });
 }
+
+const RATE_COLUMN = { MENSUEL: 'Salaire de base', JOURNALIER: 'Taux journalier', HORAIRE: 'Taux horaire' } as const;
+const RATE_KEY = { MENSUEL: 'baseSalary', JOURNALIER: 'dailyRate', HORAIRE: 'hourlyRate' } as const;
 
 export function rhImports(prisma: PrismaService): ImportRegistry<AuthUser> {
   const reg = new ImportRegistry<AuthUser>('EasyRH');
@@ -117,7 +133,7 @@ export function rhImports(prisma: PrismaService): ImportRegistry<AuthUser> {
     spec: {
       kind: 'salaries',
       title: 'Salariés',
-      description: 'Un salarié par ligne, avec son contrat en cours et son identité. Les salariés sont ensuite envoyés à EasyAgri et EasyPaie.',
+      description: 'Un salarié par ligne, avec son contrat en cours et son identité. Les salariés sont ensuite envoyés à EasyAgri.',
       key: 'matricule',
       after: ['sites', 'equipes'],
       columns: employeeColumns,
@@ -209,7 +225,7 @@ export function rhImports(prisma: PrismaService): ImportRegistry<AuthUser> {
         const prefix = `${env().MATRICULE_PREFIX}-`;
         const top = Math.max(0, ...lines.map((l) => String(l.data.matricule)).filter((m) => m.startsWith(prefix) && /^\d+$/.test(m.slice(prefix.length))).map((m) => Number(m.slice(prefix.length))));
         if (top > 0) await tx.$executeRawUnsafe(`SELECT setval('employee_matricule_seq', GREATEST((SELECT last_value FROM employee_matricule_seq), ${top}))`);
-        const notes = [`${created + updated} salarié(s) envoyé(s) à EasyAgri et EasyPaie par EasyHub.`];
+        const notes = [`${created + updated} salarié(s) envoyé(s) à EasyAgri par EasyHub et préparés pour la paie.`];
         if (left) notes.push(`${left} salarié(s) repris comme sortis.`);
         return { created, updated, notes };
       }),
@@ -269,6 +285,155 @@ export function rhImports(prisma: PrismaService): ImportRegistry<AuthUser> {
         }
         for (const id of touched) await emitEmployeeUpserted(tx, id, u.userId);
         return { created, updated };
+      }),
+  });
+
+  // ───────────── Paie : grille de salaire puis fiches paie ─────────────
+
+  reg.register({
+    spec: {
+      kind: 'grille',
+      title: 'Grille de salaire',
+      description: 'Salaire de base mensuel et prime de technicité par jour, par catégorie et échelon (« Salaire de base : GRILLE » de l’ancien logiciel).',
+      key: 'category',
+      columns: [
+        { key: 'category', header: 'Catégorie', type: 'code', required: true, maxLength: 4, example: 'A' },
+        { key: 'echelon', header: 'Échelon', type: 'int', required: true, min: 0, max: 30, example: '1', aliases: ['Echelon', 'Echellon'] },
+        { key: 'baseSalary', header: 'Salaire de base', type: 'decimal', decimals: 3, min: 0, required: true, example: '528.320' },
+        { key: 'technicityPerDay', header: 'Prime technicité par jour', type: 'decimal', decimals: 3, min: 0, example: '1.084', aliases: ['Prime technicité'] },
+        { key: 'label', header: 'Libellé', type: 'text', maxLength: 80, example: 'Ouvrier agricole' },
+      ],
+    },
+    check: async (lines) => {
+      const out: Issue[] = [];
+      const seen = new Set<string>();
+      for (const { line, data: d } of lines) {
+        const k = `${d.category}/${d.echelon}`;
+        if (seen.has(k)) out.push(issue(line, 'Échelon', 'catégorie et échelon déjà présents plus haut dans le fichier', k));
+        seen.add(k);
+      }
+      return out;
+    },
+    commit: (lines, u) =>
+      bulk(prisma, async (tx) => {
+        let created = 0, updated = 0;
+        for (const { data: d } of lines) {
+          const key = { category: d.category as string, echelon: d.echelon as number };
+          const data = { baseSalary: d.baseSalary as string, technicityPerDay: (d.technicityPerDay as S) ?? '0', label: (d.label as S) ?? null };
+          const cur = await tx.payGrade.findUnique({ where: { category_echelon: key } });
+          if (cur) {
+            await tx.payGrade.update({ where: { id: cur.id }, data });
+            updated++;
+          } else {
+            await tx.payGrade.create({ data: { ...key, ...data } });
+            created++;
+          }
+        }
+        void u;
+        return { created, updated, notes: [] };
+      }),
+  });
+
+  reg.register({
+    spec: {
+      kind: 'profils',
+      title: 'Fiches paie',
+      description:
+        'Rémunération (montant ou grille catégorie / échelon), technicité, situation familiale, régime CNSS, affectation et RIB de chaque salarié. Importez d’abord les salariés (et la grille si vous l’utilisez).',
+      key: 'matricule',
+      columns: [
+        { key: 'matricule', header: 'Matricule', type: 'code', required: true, maxLength: 30, example: 'ZF-00012', aliases: ['Mat', 'Code salarié'] },
+        { key: 'payMode', header: 'Mode de paie', type: 'enum', required: true, values: PAY_MODES, labels: PAY_MODE_LABELS, example: 'Mensuel' },
+        { key: 'category', header: 'Catégorie', type: 'code', maxLength: 4, example: 'A', help: 'Mensuel sans montant : salaire repris de la grille.' },
+        { key: 'echelon', header: 'Échelon', type: 'int', min: 0, max: 30, example: '1', aliases: ['Echelon', 'Echellon'] },
+        { key: 'baseSalary', header: 'Salaire de base', type: 'decimal', decimals: 3, min: 0, help: 'Mode mensuel : vide = grille.' },
+        { key: 'dailyRate', header: 'Taux journalier', type: 'decimal', decimals: 3, min: 0, help: 'Mode journalier : salaire d’une journée, en DT.' },
+        { key: 'hourlyRate', header: 'Taux horaire', type: 'decimal', decimals: 3, min: 0, help: 'Mode horaire : salaire d’une heure, en DT.' },
+        { key: 'technicityPerDay', header: 'Prime technicité par jour', type: 'decimal', decimals: 3, min: 0, help: 'Vide = celle de la grille.' },
+        { key: 'weeklyHours', header: 'Heures par semaine', type: 'int', min: 40, max: 48, example: '48', help: '48 ou 40. Vide = 48.' },
+        {
+          key: 'cnssRegime',
+          header: 'Régime CNSS',
+          type: 'enum',
+          values: CNSS_REGIMES,
+          labels: { RSNA: 'RSNA (non agricole)', RSAA: 'RSAA (agricole amélioré)', RSA: 'RSA (agricole de base)' },
+          example: 'RSAA',
+          help: 'Vide = RSAA pour un salarié agricole, RSNA sinon.',
+        },
+        { key: 'maritalStatus', header: 'Situation familiale', type: 'enum', values: MARITAL_STATUSES, labels: MARITAL_LABELS, example: 'Marié(e)' },
+        { key: 'headOfFamily', header: 'Chef de famille', type: 'bool', example: 'non', help: 'oui / non. Vide = non.' },
+        { key: 'children', header: 'Enfants à charge', type: 'int', min: 0, max: 15, example: '0', aliases: ['Enfants', 'Enf Charge'] },
+        { key: 'department', header: 'Département', type: 'text', maxLength: 60, example: 'ZINA FRESH' },
+        { key: 'service', header: 'Service', type: 'text', maxLength: 60, example: 'Palissage' },
+        { key: 'fonction', header: 'Fonction', type: 'text', maxLength: 60, example: 'Ouvrier' },
+        { key: 'paymentMode', header: 'Mode de paiement', type: 'enum', values: PAYMENT_MODES, labels: PAYMENT_MODE_LABELS, example: 'Virement' },
+        { key: 'cnssNumber', header: 'N° CNSS', type: 'text', maxLength: 20, example: '12345678-01' },
+        { key: 'rib', header: 'RIB', type: 'text', maxLength: 40, example: '08 006 0123456789012 34', help: '20 chiffres (les espaces sont retirés). Format Texte.' },
+        { key: 'bank', header: 'Banque', type: 'text', maxLength: 60, example: 'STB' },
+      ],
+    },
+    check: async (lines) => {
+      const known = new Set((await prisma.payEmployee.findMany({ select: { matricule: true } })).map((e) => e.matricule));
+      const grades = new Set((await prisma.payGrade.findMany({ select: { category: true, echelon: true } })).map((g) => `${g.category}/${g.echelon}`));
+      const out: Issue[] = [];
+      for (const { line, data: d } of lines) {
+        if (!known.has(d.matricule as string)) out.push(issue(line, 'Matricule', 'salarié inconnu : importez-le d’abord (type « Salariés »)', d.matricule));
+        const mode = d.payMode as keyof typeof RATE_KEY;
+        const rate = d[RATE_KEY[mode]] as S;
+        if (mode === 'MENSUEL' && !rate) {
+          if (!d.category || d.echelon == null) out.push(issue(line, 'Salaire de base', 'montant ou catégorie + échelon obligatoires en mode mensuel'));
+          else if (!grades.has(`${d.category}/${d.echelon}`)) out.push(issue(line, 'Échelon', 'catégorie / échelon absents de la grille : importez la grille d’abord', `${d.category}/${d.echelon}`));
+        } else if (!rate || Number(rate) <= 0) out.push(issue(line, RATE_COLUMN[mode], `obligatoire en mode ${PAY_MODE_LABELS[mode].toLowerCase()}`));
+        if (d.weeklyHours != null && d.weeklyHours !== 48 && d.weeklyHours !== 40) out.push(issue(line, 'Heures par semaine', '48 ou 40', d.weeklyHours));
+        if (d.cnssNumber && !/^[0-9-]+$/.test(d.cnssNumber as string)) out.push(issue(line, 'N° CNSS', 'chiffres et tirets uniquement', d.cnssNumber));
+        const rib = d.rib ? String(d.rib).replace(/\s+/g, '') : '';
+        if (rib && !/^\d{20}$/.test(rib)) out.push(issue(line, 'RIB', '20 chiffres attendus', d.rib));
+      }
+      return out;
+    },
+    commit: (lines, u) =>
+      bulk(prisma, async (tx) => {
+        const employees = new Map((await tx.payEmployee.findMany({ include: { profile: true } })).map((e) => [e.matricule, e]));
+        let created = 0, updated = 0;
+        let defaulted = 0;
+        for (const { data: d } of lines) {
+          const e = employees.get(d.matricule as string)!;
+          const mode = d.payMode as (typeof PAY_MODES)[number];
+          if (!d.cnssRegime) defaulted++;
+          const data = {
+            payMode: mode,
+            // Seul le taux du mode choisi est gardé, comme à la saisie.
+            baseSalary: mode === 'MENSUEL' ? ((d.baseSalary as S) ?? null) : null,
+            dailyRate: mode === 'JOURNALIER' ? (d.dailyRate as string) : null,
+            hourlyRate: mode === 'HORAIRE' ? (d.hourlyRate as string) : null,
+            category: (d.category as S) ?? null,
+            echelon: (d.echelon as number | null) ?? null,
+            technicityPerDay: (d.technicityPerDay as S) ?? null,
+            weeklyHours: (d.weeklyHours as number | null) ?? 48,
+            cnssRegime: (d.cnssRegime as (typeof CNSS_REGIMES)[number] | null) ?? defaultCnssRegime(e.payRegime),
+            maritalStatus: (d.maritalStatus as (typeof MARITAL_STATUSES)[number] | null) ?? 'CELIBATAIRE',
+            headOfFamily: (d.headOfFamily as boolean | null) ?? false,
+            children: (d.children as number | null) ?? 0,
+            department: (d.department as S) ?? null,
+            service: (d.service as S) ?? null,
+            fonction: (d.fonction as S) ?? null,
+            paymentMode: (d.paymentMode as (typeof PAYMENT_MODES)[number] | null) ?? 'VIREMENT',
+            cnssNumber: (d.cnssNumber as S) ?? null,
+            rib: d.rib ? String(d.rib).replace(/\s+/g, '') : null,
+            bank: (d.bank as S) ?? null,
+            updatedById: u.userId,
+          };
+          if (e.profile) {
+            await tx.payProfile.update({ where: { employeeId: e.id }, data: { ...data, version: { increment: 1 } } });
+            updated++;
+          } else {
+            await tx.payProfile.create({ data: { employeeId: e.id, ...data } });
+            created++;
+          }
+        }
+        const notes = ['Pas de cumuls annuels repris : commencez la paie dans le logiciel au début d’un mois (idéalement en janvier).'];
+        if (defaulted) notes.push(`${defaulted} régime(s) CNSS déduit(s) du régime de paie du contrat.`);
+        return { created, updated, notes };
       }),
   });
 

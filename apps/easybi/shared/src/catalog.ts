@@ -1,7 +1,8 @@
 /** Logiciels qui alimentent l'entrepôt EasyBI (par EasyHub uniquement). */
 export const SOURCE_LABELS: Record<string, string> = {
   easyagri: 'EasyAgri',
-  easypaie: 'EasyPaie',
+  easyrh: 'EasyRH & Paie',
+  easypaie: 'EasyPaie (ancien)',
   easystock: 'EasyStock',
   easycompta: 'EasyCompta',
 };
@@ -33,7 +34,7 @@ export const TOPIC_LABELS: Record<string, string> = {
   'agri.harvest.lot.received': 'Lots récoltés (EasyAgri)',
   'agri.lot.status_changed': 'Décisions qualité sur les lots (EasyAgri)',
   'agri.invoice.issued': 'Factures de vente (EasyAgri)',
-  'paie.period.approved': 'Paies approuvées, coût ventilé par cycle (EasyPaie)',
+  'paie.period.approved': 'Paies approuvées, coût ventilé par cycle (EasyRH & Paie)',
   'stock.movement.posted': 'Mouvements de stock valorisés (EasyStock)',
   'compta.document.status': 'Statut comptable des pièces (EasyCompta)',
   'compta.payment.matched': 'Encaissements clients (EasyCompta)',

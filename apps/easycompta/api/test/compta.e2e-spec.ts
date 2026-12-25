@@ -102,7 +102,7 @@ describe('EasyCompta', () => {
       ],
       costBreakdown: [],
     };
-    const r = (await run(doc('paie.period.approved', 'easypaie', key, p))) as { status: string; number: string };
+    const r = (await run(doc('paie.period.approved', 'easyrh', key, p))) as { status: string; number: string };
     expect(r.status).toBe('POSTED');
     const e = await t.prisma.entry.findUniqueOrThrow({ where: { number: r.number } });
     expect(e.entryDate.toISOString().slice(0, 10)).toBe('2026-10-31');
@@ -118,7 +118,7 @@ describe('EasyCompta', () => {
     expect(await by('42500000', 2)).toBeCloseTo(7500);
     expect(await by('42100000', 2)).toBeCloseTo(925);
 
-    const dup = await run(doc('paie.period.approved', 'easypaie', key, p));
+    const dup = await run(doc('paie.period.approved', 'easyrh', key, p));
     expect(dup).toMatchObject({ status: 'ANOMALY', code: 'DUPLICATE' });
     const a = await t.prisma.anomaly.findFirstOrThrow({ where: { externalKey: key, status: 'OPEN' } });
     await t.http().post(`${API}/anomalies/${a.id}/dismiss`).set(admin.h).send({ reason: 'renvoi technique' }).expect(201);
@@ -234,7 +234,7 @@ describe('EasyCompta', () => {
 
     // Une paie de février reçue en mars, en anomalie, bloque la clôture de février (mois de la pièce, pas de la réception).
     const key = `zina-fresh/PAIE/2026-02-${randomUUID().slice(0, 4)}`;
-    const late = { ...doc('paie.period.approved', 'easypaie', key, { periodId: randomUUID(), period: '2026-02', externalKey: key, headcount: 1, gross: '100.000', net: '90.000', employerCost: '100.000', contributions: [{ code: 'INCONNUE', amount: '10.000' }], costBreakdown: [] }), occurredAt: '2026-03-05T10:00:00.000Z' };
+    const late = { ...doc('paie.period.approved', 'easyrh', key, { periodId: randomUUID(), period: '2026-02', externalKey: key, headcount: 1, gross: '100.000', net: '90.000', employerCost: '100.000', contributions: [{ code: 'INCONNUE', amount: '10.000' }], costBreakdown: [] }), occurredAt: '2026-03-05T10:00:00.000Z' };
     expect(await run(late)).toMatchObject({ status: 'ANOMALY', code: 'RULE_MISSING' });
     const feb = (await t.http().get(`${API}/periods`).set(admin.h).expect(200)).body.find((p: { month: string }) => p.month === '2026-02');
     expect(feb?.openAnomalies).toBe(1);

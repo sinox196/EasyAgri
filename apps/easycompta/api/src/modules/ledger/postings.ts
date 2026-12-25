@@ -76,7 +76,7 @@ export async function buildInvoice(tx: Tx, p: PayloadOf<typeof agriInvoiceIssued
   };
 }
 
-// ───────────────────────── Paie (EasyPaie) ─────────────────────────
+// ───────────────────────── Paie (EasyRH & Paie) ─────────────────────────
 
 /**
  * Paie du mois (totaux, aucun montant individuel) au dernier jour du mois :
@@ -106,7 +106,7 @@ export async function buildPayroll(tx: Tx, p: PayloadOf<typeof paiePeriodApprove
   lines.push({ account: await resolveAccount(tx, 'PAYROLL_NET', '*', null, day), label: `Net à payer ${monthFr(p.period)}`, debit: 0, credit: net });
   if (advance) lines.push({ account: await resolveAccount(tx, 'PAYROLL_ADVANCE', '*', null, day), label: `Avances retenues ${monthFr(p.period)}`, debit: 0, credit: advance });
   return {
-    draft: { journal: 'PA', entryDate: day, label: `Paie ${monthFr(p.period)}`, reference: p.period, origin: 'AUTO', sourceApp: 'easypaie', externalKey: p.externalKey, lines },
+    draft: { journal: 'PA', entryDate: day, label: `Paie ${monthFr(p.period)}`, reference: p.period, origin: 'AUTO', sourceApp: 'easyrh', externalKey: p.externalKey, lines },
   };
 }
 

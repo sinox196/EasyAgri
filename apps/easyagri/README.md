@@ -21,9 +21,9 @@ Tests d'intégration (base `easyagri_test`, hub en mémoire) : `pnpm --filter @e
 | Écran | Rôle |
 |---|---|
 | Tableau de bord | Récolte du jour / du mois, 30 derniers jours, kg/m² par serre, alertes (DAR, lots à libérer, fiches à valider, factures échues) |
-| Pointage | Une fiche par équipe et par jour ; segments salarié × serre × activité × heures ; badge QR EasyRH ; contrôles (qualification phyto, DAR, rentrée, 12 h/jour) ; validation → EasyPaie |
+| Pointage | Une fiche par équipe et par jour ; segments salarié × serre × activité × heures ; badge QR EasyRH ; contrôles (qualification phyto, DAR, rentrée, 12 h/jour) ; validation → paie (EasyRH & Paie) |
 | Récolte | Pesée brut/tare/net → lot `R-AAMMJJ-SERRE-NN` provisoire → libération / blocage / rappel par la qualité |
-| Serres et cycles | Un cycle actif par serre ; fiche économique du cycle (kg, kg/m², heures, coût main-d'œuvre EasyPaie + intrants EasyStock, coût/kg) |
+| Serres et cycles | Un cycle actif par serre ; fiche économique du cycle (kg, kg/m², heures, coût main-d'œuvre de la paie + intrants EasyStock, coût/kg) |
 | Traitements | Registre phytosanitaire ; DAR et délai de rentrée bloquent récolte et pointage |
 | Salariés | Copie EasyRH en lecture (saisie locale seulement si EasyRH n'est pas relié) |
 | Ventes | Clients local / export, factures brouillon → émission (numéro F-AAAA-NNNN sans trou, contenu figé en base) → EasyCompta |
@@ -43,7 +43,7 @@ Tests d'intégration (base `easyagri_test`, hub en mémoire) : `pnpm --filter @e
 
 - `agri.harvest.lot.received` → EasyStock, EasyBI
 - `agri.lot.status_changed` → EasyStock, EasyBI
-- `agri.work.validated` → EasyPaie (données individuelles, restreint)
+- `agri.work.validated` → EasyRH & Paie (données individuelles, restreint)
 - `agri.invoice.issued` → EasyCompta, EasyBI
 
 ## Ce qu'il reçoit

@@ -18,7 +18,7 @@ import { env } from '../../config/env';
 import { PrismaService, Tx } from '../../prisma';
 import { applyRhWorker } from '../workers/workers.module';
 
-/** Coût main-d'œuvre de la période (EasyPaie fait foi) : remplace ce qui avait été reçu pour ce mois. */
+/** Coût main-d'œuvre de la période (la paie fait foi) : remplace ce qui avait été reçu pour ce mois. */
 async function applyPayroll(tx: Tx, ev: DeliveredEvent) {
   const p = ev.payload as PayloadOf<typeof paiePeriodApproved>;
   await tx.laborCost.deleteMany({ where: { month: p.period } });
@@ -80,9 +80,9 @@ async function applyPayment(tx: Tx, ev: DeliveredEvent) {
 
 /**
  * Liaison EasyHub d'EasyAgri, dans les deux sens :
- * - sortie : outbox → hub (`agri.work.validated` vers EasyPaie, lots et statuts vers EasyStock et EasyBI,
+ * - sortie : outbox → hub (`agri.work.validated` vers la paie (EasyRH & Paie), lots et statuts vers EasyStock et EasyBI,
  *   factures vers EasyCompta et EasyBI) ;
- * - entrée : salariés (EasyRH), coût de paie (EasyPaie), intrants par cycle (EasyStock), retours et
+ * - entrée : salariés (EasyRH), coût de paie (EasyRH & Paie), intrants par cycle (EasyStock), retours et
  *   encaissements (EasyCompta).
  */
 @Injectable()

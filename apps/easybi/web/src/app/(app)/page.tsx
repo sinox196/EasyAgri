@@ -22,7 +22,7 @@ export default function DashboardPage() {
 
   return (
     <>
-      <PageHeader title="Tableau de bord" description="Zina Fresh, vue d’ensemble alimentée par EasyAgri, EasyPaie, EasyStock et EasyCompta." />
+      <PageHeader title="Tableau de bord" description="Zina Fresh, vue d’ensemble alimentée par EasyAgri, EasyRH & Paie, EasyStock et EasyCompta." />
       <QueryState query={q}>
         {(d) => {
           const last12 = d.last12.map((x) => ({ label: shortMonth(x.month), title: `${monthLabel(x.month)}${x.provisional ? ' (provisoire)' : ''}`, value: Number(x.kg) }));
@@ -96,7 +96,7 @@ export default function DashboardPage() {
                       format={(v) => perKg(v)}
                       axisFormat={(v) => `${v.toLocaleString('fr-FR', { maximumFractionDigits: 2 })} DT`}
                       series="var(--series-2)"
-                      caption="Mois clos seulement : paie approuvée dans EasyPaie"
+                      caption="Mois clos seulement : paie approuvée dans EasyRH & Paie"
                       tickEvery={2}
                     />
                   </CardBody>
