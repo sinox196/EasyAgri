@@ -17,6 +17,7 @@ import { AppError } from '../../common/errors';
 import { dec, decOr0, monthEnd, monthStart } from '../../common/money';
 import { env } from '../../config/env';
 import { Prisma, PrismaService, Tx } from '../../prisma';
+import { PointageService } from '../pointage/pointage.service';
 import { BaremeService } from './bareme.module';
 import { engineProfile } from './employees.module';
 import { rendementTotals } from './rendement-totals';
@@ -34,6 +35,16 @@ function variablesOf(v: Prisma.PayVariableGetPayload<object>): PayVariables {
   };
 }
 
+function sameAttendance(row: Prisma.PayVariableGetPayload<object>, v: PayVariables): boolean {
+  return (
+    Number(row.daysWorked) === Number(v.daysWorked) &&
+    Number(row.hoursWorked) === Number(v.hoursWorked) &&
+    Number(row.absenceDays) === Number(v.absenceDays) &&
+    Number(row.overtimeNormal) === Number(v.overtimeNormal) &&
+    Number(row.overtimeSpecial) === Number(v.overtimeSpecial)
+  );
+}
+
 /** Centre de coût d'un salarié : son équipe, sinon son premier site. */
 function costCenter(e: { teamCode: string | null; siteCodes: string[] }): string {
   return e.teamCode ?? e.siteCodes[0] ?? 'SANS_AFFECTATION';
@@ -45,6 +56,7 @@ export class PeriodsService {
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
     private readonly baremes: BaremeService,
+    private readonly pointage: PointageService,
   ) {}
 
   async list() {
@@ -94,10 +106,13 @@ export class PeriodsService {
   }
 
   /**
-   * Ajoute les salariés payables qui n'ont pas encore de ligne, et reprend le pointage EasyAgri
-   * (jours et heures des journées validées) pour les lignes alimentées par EasyAgri ou encore vides.
+   * Ajoute les salariés payables qui n'ont pas encore de ligne (sauf `addMissing` faux), puis reprend
+   * automatiquement la présence du mois :
+   *  1. la pointeuse ZKTeco pour les salariés qu'elle suit (jours, heures, absences, heures sup 125 % et 150 %) ;
+   *  2. sinon le pointage EasyAgri (jours et heures des journées validées).
+   * Une ligne corrigée à la main par le gestionnaire (source MANUEL) n'est jamais écrasée.
    */
-  private async syncEmployees(tx: Tx, periodId: string, month: string) {
+  private async syncEmployees(tx: Tx, periodId: string, month: string, addMissing = true) {
     const employees = await tx.payEmployee.findMany({ where: { ...this.eligibleWhere(month), profile: { isNot: null } }, select: { id: true } });
     const work = await tx.workDay.groupBy({
       by: ['employeeId'],
@@ -106,24 +121,48 @@ export class PeriodsService {
       _sum: { hours: true },
     });
     const byEmp = new Map(work.map((w) => [w.employeeId, w]));
+    const clock = await this.pointage.monthFigures(month, tx, employees.map((e) => e.id));
     const existing = await tx.payVariable.findMany({ where: { periodId } });
     const have = new Map(existing.map((v) => [v.employeeId, v]));
     let added = 0;
     let imported = 0;
+    let fromClock = 0;
     for (const e of employees) {
+      const f = clock.get(e.id);
       const w = byEmp.get(e.id);
-      const fromAgri = w ? { daysWorked: w._count._all, hoursWorked: w._sum.hours ?? 0, source: 'EASYAGRI' as const } : {};
+      const auto: Prisma.PayVariableUncheckedUpdateInput | null = f
+        ? { daysWorked: f.daysWorked, hoursWorked: f.hoursWorked, absenceDays: f.absenceDays, overtimeNormal: f.overtimeNormal, overtimeSpecial: f.overtimeSpecial, source: 'POINTEUSE' }
+        : w
+          ? { daysWorked: w._count._all, hoursWorked: w._sum.hours ?? 0, source: 'EASYAGRI' }
+          : null;
       const row = have.get(e.id);
       if (!row) {
-        await tx.payVariable.create({ data: { periodId, employeeId: e.id, ...fromAgri } });
+        if (!addMissing) continue;
+        await tx.payVariable.create({ data: { periodId, employeeId: e.id, ...(auto as object) } });
         added++;
-        if (w) imported++;
-      } else if (w && (row.source === 'EASYAGRI' || (row.daysWorked.isZero() && row.hoursWorked.isZero()))) {
-        await tx.payVariable.update({ where: { id: row.id }, data: fromAgri });
-        imported++;
+        if (auto) imported++;
+        if (f) fromClock++;
+        continue;
       }
+      if (!auto) continue;
+      const attendanceEmpty = [row.daysWorked, row.hoursWorked, row.absenceDays, row.overtimeNormal, row.overtimeSpecial].every((d) => d.isZero());
+      if (row.source === 'MANUEL' && !attendanceEmpty) continue;
+      // EasyAgri ne remplace jamais une ligne déjà reprise de la pointeuse.
+      if (!f && row.source === 'POINTEUSE') continue;
+      const same =
+        row.source === auto.source &&
+        Number(row.daysWorked) === Number(auto.daysWorked) &&
+        Number(row.hoursWorked) === Number(auto.hoursWorked) &&
+        (!f ||
+          (Number(row.absenceDays) === Number(f.absenceDays) &&
+            Number(row.overtimeNormal) === Number(f.overtimeNormal) &&
+            Number(row.overtimeSpecial) === Number(f.overtimeSpecial)));
+      if (same) continue;
+      await tx.payVariable.update({ where: { id: row.id }, data: auto });
+      imported++;
+      if (f) fromClock++;
     }
-    return { added, imported };
+    return { added, imported, fromClock };
   }
 
   private async load(id: string, tx: Tx | PrismaService = this.prisma) {
@@ -222,7 +261,8 @@ export class PeriodsService {
           overtimeSpecial: input.overtimeSpecial,
           advance: input.advance,
           items: input.items as unknown as Prisma.InputJsonValue,
-          source: 'MANUEL',
+          // Avance ou prime ajoutée sans toucher à la présence : la ligne reste suivie par la pointeuse / EasyAgri.
+          source: sameAttendance(row, input) ? row.source : 'MANUEL',
           updatedById: u.userId,
         },
       });
@@ -235,6 +275,9 @@ export class PeriodsService {
   async calculate(u: AuthUser, id: string) {
     const p = await this.load(id);
     this.editable(p.status);
+    // Présence du jour : derniers pointages de la pointeuse (et d'EasyAgri) repris avant chaque calcul.
+    const synced = await this.prisma.tx((tx) => this.syncEmployees(tx, id, p.month, false));
+    if (synced.imported) await this.audit.log(u, { action: 'period.work_imported', entityType: 'PayPeriod', entityId: id, data: { ...synced, auto: true } });
     const bareme = p.bareme.params as Bareme;
     const vars = await this.prisma.payVariable.findMany({
       where: { periodId: id },

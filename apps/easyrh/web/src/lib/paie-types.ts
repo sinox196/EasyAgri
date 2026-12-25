@@ -78,7 +78,7 @@ export interface PeriodRow {
   siteCodes: string[];
   payMode: PayMode | null;
   cnssRegime: CnssRegime | null;
-  source: 'MANUEL' | 'EASYAGRI';
+  source: 'MANUEL' | 'EASYAGRI' | 'POINTEUSE';
   variables: PayVariables;
   rendement: string | null;
   payslip: { gross: string; net: string; employerCost: string; irpp: string; warnings: string[] } | null;

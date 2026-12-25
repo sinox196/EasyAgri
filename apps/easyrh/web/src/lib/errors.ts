@@ -1,6 +1,11 @@
 /** Messages en français pour les codes d'erreur stables renvoyés par l'API EasyRH & Paie. */
 const MESSAGES: Record<string, string> = {
   FILE_REQUIRED: 'Choisissez un fichier à importer.',
+  FILE_EMPTY: 'Aucun pointage lisible dans ce fichier.',
+  PIN_TAKEN: 'Ce numéro de pointeuse est déjà celui d’un autre salarié.',
+  INVALID_PIN: 'Numéro de pointeuse : chiffres et lettres seulement (20 au plus).',
+  CLOCK_EXISTS: 'Cette pointeuse est déjà enregistrée.',
+  INVALID_SERIAL: 'Numéro de série invalide (lettres et chiffres, au dos de la pointeuse).',
   INVALID_CREDENTIALS: 'E-mail ou mot de passe incorrect.',
   ACCOUNT_LOCKED: 'Trop de tentatives : compte bloqué 15 minutes.',
   UNAUTHENTICATED: 'Session expirée, reconnectez-vous.',

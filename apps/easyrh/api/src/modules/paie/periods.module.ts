@@ -2,6 +2,7 @@ import { Controller, Get, Header, Module, Param, ParseIntPipe, ParseUUIDPipe, Po
 import { approveSchema, createPeriodSchema, reopenSchema, variablesInputSchema, type PayVariables } from '@easy/rh-shared';
 import type { Response } from 'express';
 import { z } from 'zod';
+import { PointageModule } from '../pointage/pointage.module';
 import { AuthUser, CurrentUser, RequirePermission } from '../../common/context';
 import { ZBody } from '../../common/zod';
 import { BaremeModule } from './bareme.module';
@@ -115,7 +116,7 @@ export class PeriodsController {
   }
 }
 
-@Module({ imports: [BaremeModule], controllers: [PeriodsController], providers: [PeriodsService, ExportsService], exports: [PeriodsService] })
+@Module({ imports: [BaremeModule, PointageModule], controllers: [PeriodsController], providers: [PeriodsService, ExportsService], exports: [PeriodsService] })
 export class PeriodsModule {}
 
 /** La paie dans EasyRH : fiches, grille, barème, périodes, bulletins, états. */

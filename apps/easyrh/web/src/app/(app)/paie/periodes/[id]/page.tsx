@@ -2,7 +2,7 @@
 
 import { PAY_MODE_LABELS, type PayItem, type PayVariables } from '@easy/rh-shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ArrowLeft, Calculator, CheckCheck, ClipboardList, Download, FileText, Printer, RefreshCw, RotateCcw, Save, ShieldCheck, Tractor } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, Calculator, CheckCheck, ClipboardList, Download, FileText, Fingerprint, Printer, RefreshCw, RotateCcw, Save, ShieldCheck, Tractor } from 'lucide-react';
 import Link from 'next/link';
 import { use, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
@@ -61,6 +61,11 @@ function VariablesRow({ periodId, row, editable, canSlip, onSaved }: { periodId:
           {row.source === 'EASYAGRI' && (
             <span className="ms-1 inline-flex items-center gap-0.5 text-emerald-700 dark:text-emerald-400" title="Jours et heures repris du pointage EasyAgri">
               <Tractor className="size-3" /> EasyAgri
+            </span>
+          )}
+          {row.source === 'POINTEUSE' && (
+            <span className="ms-1 inline-flex items-center gap-0.5 text-sky-700 dark:text-sky-400" title="Jours, absences et heures sup repris de la pointeuse ZKTeco (mis à jour à chaque calcul)">
+              <Fingerprint className="size-3" /> Pointeuse
             </span>
           )}
         </p>

@@ -13,7 +13,7 @@ export const PERIOD_STATUS_LABELS: Record<PeriodStatus, string> = {
   PREPARED: 'Préparée (1re validation)',
   APPROVED: 'Approuvée',
 };
-export const VARIABLE_SOURCES = ['MANUEL', 'EASYAGRI'] as const;
+export const VARIABLE_SOURCES = ['MANUEL', 'EASYAGRI', 'POINTEUSE'] as const;
 export type VariableSource = (typeof VARIABLE_SOURCES)[number];
 
 export const MARITAL_STATUSES = ['CELIBATAIRE', 'MARIE', 'DIVORCE', 'VEUF'] as const;

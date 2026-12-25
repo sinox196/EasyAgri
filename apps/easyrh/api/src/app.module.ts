@@ -12,6 +12,7 @@ import { EmployeesModule } from './modules/employees/employees.module';
 import { ImportsModule } from './modules/imports/imports.module';
 import { OrgModule } from './modules/org/org.module';
 import { PaieModule } from './modules/paie/periods.module';
+import { PointageModule } from './modules/pointage/pointage.module';
 import { RendementModule } from './modules/rendement/rendement.module';
 import { SuiteModule } from './modules/suite/suite.module';
 import { UsersModule } from './modules/users/users.module';
@@ -43,6 +44,7 @@ export class HealthController {
     ImportsModule,
     PaieModule,
     RendementModule,
+    PointageModule,
   ],
   controllers: [HealthController],
   providers: [

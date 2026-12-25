@@ -49,6 +49,18 @@ Pour que les lots de récolte entrent dans EasyStock, chaque serre doit livrer u
 dans `infra/.env` pour qu'ils figurent sur les bulletins de paie.
 L'administrateur invite les utilisateurs (Paramètres → Utilisateurs) ; l'inscription libre est fermée.
 
+## Pointeuses ZKTeco
+
+1. Brancher la pointeuse sur le réseau de l'entreprise (Menu → Communication → Ethernet), avec une adresse fixe si possible.
+2. Menu → Communication → **Serveur cloud** (ou *Paramètres ADMS*) : adresse = IP du serveur
+   (ex. `192.168.1.10`), port **8107**, nom de domaine désactivé, proxy désactivé. Redémarrer.
+3. Dans EasyRH & Paie → **Pointeuses** : l'appareil apparaît « en attente » en moins d'une minute → **Autoriser**.
+   Il envoie alors tout ce qu'il a en mémoire, puis chaque passage en quelques secondes.
+4. Vérifier l'heure de la pointeuse (Menu → Système → Date/heure) : c'est elle qui fait foi.
+
+Le port 8107 ne répond qu'aux adresses privées (réseau local) : **ne jamais le rediriger sur la box
+Internet**. Pour un site distant sans liaison, utiliser l'import du fichier `attlog.dat` de la clé USB.
+
 ## Application mobile EasyStock (Android)
 
 Construire l'APK avec l'adresse du serveur : `EXPO_PUBLIC_API_URL=http://<serveur>:8101/api/v1`

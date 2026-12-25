@@ -14,6 +14,9 @@
 ## Le circuit du mois
 
 ```
+Pointeuse ZKTeco ─► jours · absences · heures sup 125 % / 150 %
+                                    │ (à chaque calcul de la paie)
+                                    ▼
 Dossier RH ──► Fiche paie (grille A/1…)            Chef de production
    │              │                                  │ saisit cadence + note / jours / critères
    │              │                                  ▼
@@ -98,12 +101,40 @@ CNSS **37,586**, net **461,971**, **net à payer 643,262 DT**.
 > ⚠️ Les taux (notamment la part patronale RSAA) sont **à faire valider par l'expert-comptable** avant
 > la première paie réelle ; un changement se fait par une nouvelle version du barème, sans toucher au code.
 
+## Pointeuse ZKTeco (présence automatique)
+
+Les pointeuses ZKTeco déposent chaque passage sur le serveur local (protocole **ADMS / iclock**,
+port **8107**, réseau de l'entreprise seulement). EasyRH & Paie en tire, par salarié et par mois :
+jours travaillés, absences, heures travaillées, **heures sup à 125 %** et **à 150 %**. La paie du
+mois les reprend toute seule à chaque « Calculer » (source *Pointeuse* sur la ligne).
+
+| Règle (modifiable dans Pointage → Pointeuses) | Par défaut |
+|---|---|
+| Heures sup à 125 % | au-delà de **48 h par semaine** (semaine lundi-dimanche, seuil réduit au prorata pour une semaine coupée par le mois) ; ou au-delà de 8 h par jour |
+| Repos hebdomadaire et jours fériés travaillés | toutes les heures à **150 %** |
+| Arrondi | heures sup comptées par **demi-heure** entière |
+| Absence | jour de travail passé, sous contrat, sans aucun passage ; pas d'absence avant le tout premier passage du salarié (pointeuse installée en cours de mois) |
+| Passage manquant (nombre impair) | journée normale, sans heures sup, signalée « pointage incomplet » |
+| Double passage | deux passages à moins de 3 min comptent pour un |
+| Jours fériés | fêtes civiles 2026-2027 préremplies ; **ajouter chaque année les fêtes religieuses** (Aïd el-Fitr, Aïd el-Idha, Ras el Am el Hijri, Mouled) |
+
+- **Numéro dans la pointeuse** : le matricule sans les zéros (`ZF-00012` → `12`), ou un numéro
+  saisi sur la page du salarié (Pointage → salarié). Les passages déjà reçus sous ce numéro lui
+  sont rattachés aussitôt. Un numéro inconnu est signalé en haut de la page Pointage.
+- **Pointeuse inconnue** : elle apparaît « en attente » ; ses données sont refusées (elle les garde
+  en mémoire) jusqu'à l'autorisation par l'administrateur RH.
+- **Sans réseau** : fichier `attlog.dat` de la clé USB ou export CSV (Pointeuses → Fichier de la clé USB), vérifié avant import.
+- Un salarié jamais passé à la pointeuse garde la saisie manuelle ou le pointage EasyAgri.
+  Une ligne corrigée à la main dans la paie (jours, absences, heures sup) n'est plus écrasée ;
+  ajouter une avance ou une prime ne la fait pas passer en manuel.
+- Les passages reçus ne se modifient pas (verrou en base) ; les doublons renvoyés par la pointeuse sont ignorés.
+
 ## Rôles
 
 | Rôle | Peut |
 |---|---|
 | Administrateur RH & Paie | tout : comptes, liaison, grille, barème, paramètres, approbation |
-| Gestionnaire RH | dossiers, contrats, habilitations, données personnelles, badges |
+| Gestionnaire RH | dossiers, contrats, habilitations, données personnelles, badges, pointeuses et règles du pointage |
 | Gestionnaire paie | fiches paie, paie du mois, exports, renvoi d'une fiche de rendement au chef ; **pas** d'approbation |
 | Chef de production | fiches de rendement et notes (sans aucun salaire) |
 | Chef d'équipe | salariés de ses équipes et leurs habilitations |

@@ -6,6 +6,7 @@
 #   :8104  ancienne adresse d'EasyPaie → renvoie vers :8105
 #   :8105  EasyRH & Paie
 #   :8106  EasyBI
+#   :8107  pointeuses ZKTeco (protocole ADMS) → EasyRH & Paie, réseau local seulement
 #
 # HTTP sur le réseau local par défaut. Pour chiffrer (recommandé dès que le Wi-Fi est
 # partagé) : remplacer « :80 » par « https://zina.local », ajouter « tls internal » dans
@@ -59,4 +60,20 @@
 :8106 {
 	encode gzip
 	reverse_proxy bi-web:3000
+}
+
+:8107 {
+	# Pointeuses ZKTeco : elles déposent leurs passages en HTTP (protocole ADMS / iclock).
+	# Ouvert aux seules adresses du réseau de l'entreprise ; jamais de redirection de ce port
+	# sur la box Internet. Les pointeuses doivent aussi être autorisées dans EasyRH & Paie.
+	@pointeuse {
+		remote_ip private_ranges
+		path /iclock/*
+	}
+	handle @pointeuse {
+		reverse_proxy rh-api:4200
+	}
+	handle {
+		respond 403
+	}
 }

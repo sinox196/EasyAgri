@@ -11,6 +11,7 @@
 #   http://SERVEUR:8105   EasyRH & Paie (ressources humaines, rendement, paie)
 #   (http://SERVEUR:8104 renvoie vers 8105 : ancienne adresse d'EasyPaie)
 #   http://SERVEUR:8106   EasyBI
+#   SERVEUR:8107          réception des pointeuses ZKTeco (réseau local seulement)
 name: easy-suite
 
 x-common: &common
@@ -83,6 +84,7 @@ services:
       - "8104:8104"
       - "8105:8105"
       - "8106:8106"
+      - "8107:8107"
     volumes:
       - ./gateway/Caddyfile:/etc/caddy/Caddyfile:ro
       - ../platform/portal:/srv/portal:ro

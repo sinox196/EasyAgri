@@ -44,3 +44,10 @@ export function monthLabel(m: string): string {
 export function currentMonth(): string {
   return todayIso().slice(0, 7);
 }
+
+/** Mois voisin : shiftMonth('2026-01', -1) → '2025-12'. */
+export function shiftMonth(month: string, by: number): string {
+  const [y, m] = month.split('-').map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + by, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+}

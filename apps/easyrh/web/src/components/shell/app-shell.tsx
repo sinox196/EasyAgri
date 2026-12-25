@@ -1,7 +1,7 @@
 'use client';
 
 import { ROLE_LABELS, type Permission } from '@easy/rh-shared';
-import { Bell, Building2, Calculator, CalendarDays, ClipboardList, FileUp, KeyRound, LayoutDashboard, LayoutGrid, LogOut, Menu, Percent, ScrollText, Settings2, UserCog, Users, Wallet } from 'lucide-react';
+import { Bell, Building2, Calculator, CalendarDays, ClipboardList, FileUp, Fingerprint, KeyRound, LayoutDashboard, LayoutGrid, LogOut, Menu, Percent, Router, ScrollText, Settings2, UserCog, Users, Wallet } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { ReactNode, useEffect, useState } from 'react';
@@ -21,6 +21,8 @@ const NAV: { title: string; items: NavItem[] }[] = [
       { href: '/salaries', label: 'Salariés', icon: Users, permission: 'employees.read' },
       { href: '/alertes', label: 'Alertes', icon: Bell, permission: 'employees.read' },
       { href: '/organisation', label: 'Sites et équipes', icon: Building2, permission: 'org.read' },
+      { href: '/pointage', label: 'Pointage', icon: Fingerprint, permission: 'pointage.read', exact: true },
+      { href: '/pointage/pointeuses', label: 'Pointeuses', icon: Router, permission: 'pointage.read' },
     ],
   },
   {

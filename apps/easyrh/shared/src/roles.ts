@@ -33,6 +33,9 @@ export const PERMISSIONS = [
   'rendement.write',
   'rendement.review',
   'rendement.settings',
+  // Pointeuses ZKTeco et pointage
+  'pointage.read',
+  'pointage.manage',
   // Administration
   'users.manage',
   'audit.read',
@@ -52,6 +55,8 @@ const RH: Permission[] = [
   'badges.manage',
   'org.read',
   'org.write',
+  'pointage.read',
+  'pointage.manage',
   'audit.read',
   'dashboard.read',
 ];
@@ -67,6 +72,7 @@ const PAIE: Permission[] = [
   'exports.read',
   'rendement.read',
   'rendement.review',
+  'pointage.read',
   'audit.read',
   'dashboard.read',
 ];
@@ -81,7 +87,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   // Le chef d'équipe voit son équipe et l'aptitude utile, jamais les pièces d'identité ni les contrats.
   CHEF_EQUIPE: ['employees.read', 'qualifications.read', 'org.read'],
   // La direction approuve la paie (deuxième validation) et suit effectifs et coûts.
-  DIRECTION: ['employees.read', 'contracts.read', 'qualifications.read', 'org.read', 'periods.read', 'periods.approve', 'payslips.read', 'exports.read', 'rendement.read', 'dashboard.read'],
+  DIRECTION: ['employees.read', 'contracts.read', 'qualifications.read', 'org.read', 'periods.read', 'periods.approve', 'payslips.read', 'exports.read', 'rendement.read', 'pointage.read', 'dashboard.read'],
   // Le comptable contrôle les totaux et récupère les états, sans modifier la paie.
   COMPTABLE: ['employees.read', 'periods.read', 'exports.read', 'dashboard.read'],
 };

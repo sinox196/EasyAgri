@@ -43,6 +43,7 @@ enum PeriodStatus {
 enum VariableSource {
   MANUEL
   EASYAGRI
+  POINTEUSE
 }
 
 enum MaritalStatus {
@@ -184,6 +185,8 @@ model Employee {
   statusReason  String?
   /// Identifiant opaque imprimé dans le QR du badge (aucune donnée personnelle).
   badgeToken    String         @unique
+  /// Numéro du salarié dans la pointeuse ZKTeco (« ID utilisateur »). Vide : le matricule sans zéros.
+  clockPin      String?        @unique
   badgeIssuedAt DateTime       @default(now()) @db.Timestamptz(3)
   version       Int            @default(1)
   createdAt     DateTime       @default(now()) @db.Timestamptz(3)
@@ -583,4 +586,61 @@ model RendementLine {
   @@unique([sheetId, employeeId])
   @@index([employeeId])
   @@map("rendement_lines")
+}
+
+// ───────────────────── Pointeuses ZKTeco ─────────────────────
+
+/// Pointeuse ZKTeco autorisée (numéro de série). Elle envoie ses pointages seule (protocole ADMS / iclock).
+model TimeClock {
+  id           String    @id @default(uuid()) @db.Uuid
+  serialNumber String    @unique
+  label        String
+  siteCode     String?
+  /// Une pointeuse inconnue qui se présente est notée ici, en attente d'autorisation.
+  isActive     Boolean   @default(false)
+  lastSeenAt   DateTime? @db.Timestamptz(3)
+  lastIp       String?
+  /// Dernier « Stamp » des pointages reçus (la pointeuse reprend après).
+  attStamp     String?
+  firmware     String?
+  createdAt    DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime  @updatedAt @db.Timestamptz(3)
+
+  punches ClockPunch[]
+
+  @@map("time_clocks")
+}
+
+/// Un passage de badge (ou d'empreinte, de visage). Jamais modifié ; les doublons sont ignorés.
+model ClockPunch {
+  id         String    @id @default(uuid()) @db.Uuid
+  clockId    String?   @db.Uuid
+  /// « ID utilisateur » de la pointeuse.
+  pin        String
+  /// Heure locale de la pointeuse (Tunisie), enregistrée en UTC.
+  punchedAt  DateTime  @db.Timestamptz(3)
+  /// Jour local du pointage.
+  workDate   DateTime  @db.Date
+  status     Int?
+  verify     Int?
+  /// ADMS (envoyé par la pointeuse) ou FICHIER (clé USB, export).
+  source     String
+  employeeId String?   @db.Uuid
+  receivedAt DateTime  @default(now()) @db.Timestamptz(3)
+
+  clock TimeClock? @relation(fields: [clockId], references: [id])
+
+  @@unique([pin, punchedAt])
+  @@index([employeeId, workDate])
+  @@index([workDate])
+  @@map("clock_punches")
+}
+
+/// Règles de calcul du pointage (heures du jour, heures supplémentaires, jours fériés…).
+model AttendanceSettings {
+  id        Int      @id @default(1)
+  params    Json     @default("{}")
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@map("attendance_settings")
 }
