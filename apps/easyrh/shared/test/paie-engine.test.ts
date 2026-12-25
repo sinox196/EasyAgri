@@ -179,6 +179,24 @@ describe('primes de rendement (fichiers de novembre)', () => {
     // 9,25 × 2,5 % × 26 × 20,32 = 122,174 ; + 64,008 + 149,352
     expect(r.amount).toBe('335.534');
   });
+  it('couchage : taux 2,54 comme le fichier de novembre', () => {
+    const a = act('COUCHAGE');
+    expect(a.params.hourlyRate).toBe('2.540');
+    // (824,8125 − 650) ÷ 650 × 48 h × 120 % × 2,54 = 39,347
+    const r = computeRendementLine('HEBDO', a.params, { weeks: [{ week: 2, goal: '650' }] }, line({ weeks: [{ week: 2, value: '824.8125', note: '9' }] }), null);
+    expect(r.amount).toBe('39.347');
+  });
+  it('% de prime saisi à la main (colonne « prime % » des fichiers)', () => {
+    const a = act('ASSISTANCE');
+    // fichier : 21,88 % (et non 8,75 × 2,5 = 21,875 %) × 25 j × 20,32 = 111,150
+    expect(computeRendementLine('NOTE_JOURS', a.params, { weeks: [] }, line({ note: '8.75', presenceDays: '25', pct: '21.88' }), null).amount).toBe('111.150');
+    expect(computeRendementLine('NOTE_JOURS', a.params, { weeks: [] }, line({ note: '8.75', presenceDays: '25' }), null).amount).toBe('111.125');
+    // gardien : note 8, 10 % décidé, salaire 1114,704
+    expect(computeRendementLine('NOTE_JOURS', act('ENTRETIEN').params, { weeks: [] }, line({ note: '8', presenceDays: '25', pct: '10' }), '1114.704').amount).toBe('107.183');
+    // base fixe 21,336 : ménage note 9, 22 %, 26 j
+    expect(computeRendementLine('NOTE_JOURS', act('ENTRETIEN_FIXE').params, { weeks: [] }, line({ note: '9', presenceDays: '26', pct: '22' }), null).amount).toBe('122.042');
+    expect(() => lineDataSchema.parse({ pct: '12,5' })).toThrow();
+  });
   it('chauffeur : score 0,92 × 25 % × salaire', () => {
     const a = act('CHAUFFEUR');
     const answers = { ABSENCE: 1, AVERTISSEMENT: 1, RECLAM_PRINC: 1, RECLAM_SEC: 1, NOTE_DT: 4, NOTE_MAG: 3, GASOIL: 1, MAINTENANCE: 1, PROPRETE: 1, CONTROLE: 4 };

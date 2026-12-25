@@ -45,9 +45,12 @@ logiciel calcule la prime, la fiche est **envoyée à la paie**. Le chef ne voit
 | Type d'activité | Saisie du chef | Calcul (repris des fichiers de novembre) |
 |---|---|---|
 | Hebdomadaire (récolte, palissage, effeuillage, couchage, taille, Tuta) | objectif de la semaine, puis cadence et note (1 à 10) par ouvrier et par semaine | (cadence − objectif) ÷ objectif × 48 h × coefficient de la note × prix de l'heure (+ montant par jour de présence si prévu). Notes : 5 et moins → 0 %, 6 → 60 %, 7 → 85 %, 8 → 110 %, 9 → 120 %, 10 → 150 % |
-| Note × jours (assistance, entretien) | note, jours de présence, primes « autres » (risque, remplacement…) | note × % par point × jours × base du jour (montant fixe, ou salaire ÷ 26) + autres |
+| Note × jours (assistance, entretien, entretien base fixe) | note, jours de présence, % de prime s'il est décidé à part, primes « autres » (risque, remplacement…) | % × jours × base du jour (montant fixe, ou salaire ÷ 26) + autres. Le % vaut note × % par point, sauf si le chef en saisit un (colonne « % prime », comme dans les fichiers : 21,88 %, gardiens…) |
 | Critères (chauffeurs) | oui / non ou note 1 à 5 par critère | Σ poids des critères atteints × 25 % du salaire de base |
 
+- Prix de l'heure : 2,54 DT pour la récolte et le couchage, 2,66 DT pour les autres (comme les fichiers de novembre, modifiable dans Paramètres).
+- Entretien : base salaire ÷ 26 pour les salariés qui ont un salaire de base dans le fichier, 21,336 DT par jour pour les autres (activité « Entretien + ménage (base fixe) »).
+- Contrôle sur les fichiers de novembre de Zina Fresh : les 114 lignes (10 activités) donnent le même montant au millime.
 - Une note hors barème ou une cadence sans objectif met la ligne **en erreur** : la fiche ne part pas.
 - Seules les fiches **envoyées** comptent ; le total de chaque salarié est versé **après le net**
   (ligne `*001`, libellé réglable : « Prime de rendement », « Prime sanitaire »…).

@@ -7,7 +7,7 @@ describe('Rendement et notes du chef de production', () => {
   let chef: Session;
   let agent: Session;
   let direction: Session;
-  let acts: { id: string; code: string; kind: string }[];
+  let acts: { id: string; code: string; kind: string; params: Record<string, unknown> }[];
   let w1: string;
   let w2: string;
 
@@ -76,6 +76,28 @@ describe('Rendement et notes du chef de production', () => {
     const sub = await t.http().post(`${API}/rendement/sheets/${s.id}/submit`).set(chef.h).expect(201);
     expect(sub.body).toMatchObject({ status: 'SUBMITTED', submittedBy: 'Chef production' });
     await t.http().put(`${API}/rendement/sheets/${s.id}/lines`).set(chef.h).send({ lines: [] }).expect(409).expect((x) => expect(x.body.code).toBe('SHEET_SUBMITTED'));
+  });
+
+  it('entretien base fixe et % de prime saisi à la main, comme le fichier de novembre', async () => {
+    expect(acts.find((a) => a.code === 'COUCHAGE')!.params.hourlyRate).toBe('2.540');
+    const s = (await t.http().post(`${API}/rendement/sheets`).set(chef.h).send({ month: '2026-08', activityId: id('ENTRETIEN_FIXE') }).expect(201)).body;
+    const r = await t
+      .http()
+      .put(`${API}/rendement/sheets/${s.id}/lines`)
+      .set(chef.h)
+      .send({ lines: [{ employeeId: w2, data: { note: '9', presenceDays: '26', pct: '22' } }, { employeeId: w1, data: { note: '8', presenceDays: '25' } }] })
+      .expect(200);
+    const l2 = r.body.lines.find((l: { employeeId: string }) => l.employeeId === w2);
+    // 22 % × 26 j × 21,336 = 122,042 (et non 9 × 2 % = 18 %)
+    expect(l2.amount).toBe('122.042');
+    expect(l2.data.pct).toBe('22');
+    // vide : note × 2 % → 16 % × 25 × 21,336 = 85,344
+    expect(r.body.lines.find((l: { employeeId: string }) => l.employeeId === w1).amount).toBe('85.344');
+    await t.http().put(`${API}/rendement/sheets/${s.id}/lines`).set(chef.h).send({ lines: [{ employeeId: w2, data: { note: '9', presenceDays: '26', pct: '120' } }] }).expect((res) => {
+      const ok = res.status === 400 || (res.status === 200 && /100/.test(res.body.lines[0].error ?? ''));
+      if (!ok) throw new Error(`% > 100 accepté : ${res.status} ${JSON.stringify(res.body)}`);
+    });
+    await t.http().delete(`${API}/rendement/sheets/${s.id}`).set(chef.h).expect(200);
   });
 
   it('entretien : note × jours × salaire ÷ 26, salaire lu dans la fiche paie (jamais par le chef)', async () => {

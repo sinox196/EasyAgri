@@ -54,11 +54,15 @@ export class RendementService {
     private readonly audit: AuditService,
   ) {}
 
-  /** Activités de départ (fichiers de novembre) créées au premier usage. */
+  /**
+   * Activités de départ (fichiers de novembre) : celles dont le code manque sont créées ; celles qui existent
+   * déjà (même modifiées dans Paramètres) ne sont jamais touchées.
+   */
   private async ensureDefaults() {
-    if ((await this.prisma.rendementActivity.count()) > 0) return;
+    const have = new Set((await this.prisma.rendementActivity.findMany({ select: { code: true } })).map((a) => a.code));
+    if (DEFAULT_ACTIVITIES.every((a) => have.has(a.code))) return;
     await this.prisma.rendementActivity.createMany({
-      data: DEFAULT_ACTIVITIES.map((a) => ({ code: a.code, label: a.label, kind: a.kind, params: a.params as unknown as Prisma.InputJsonValue, isActive: a.isActive })),
+      data: DEFAULT_ACTIVITIES.filter((a) => !have.has(a.code)).map((a) => ({ code: a.code, label: a.label, kind: a.kind, params: a.params as unknown as Prisma.InputJsonValue, isActive: a.isActive })),
       skipDuplicates: true,
     });
   }

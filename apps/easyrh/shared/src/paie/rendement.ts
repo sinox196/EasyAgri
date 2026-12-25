@@ -98,6 +98,11 @@ export const lineDataSchema = z.object({
   presenceDays: num(2).default('0'),
   /** NOTE_JOURS : note sur 10. */
   note: num(2).default('0'),
+  /**
+   * NOTE_JOURS : % de prime saisi à la main (colonne « prime % » des fichiers Excel), quand il ne suit pas
+   * note × % par point (ex. 21,88 au lieu de 21,875, ou un % décidé pour un gardien). Vide : calculé.
+   */
+  pct: z.string().trim().regex(/^\d{1,3}(\.\d{1,4})?$/, '% entre 0 et 100, ex. « 21.88 »').optional().nullable(),
   /** CRITERES : réponse par code (0/1 ou 1 à 5). */
   answers: z.record(z.string(), z.number().int().min(0).max(5)).default({}),
   extras: z.array(extraSchema).max(10).default([]),
@@ -168,9 +173,12 @@ export function computeRendementLine(
       if (!monthlySalary) throw new Error('salaire de base absent de la fiche paie');
       daily = Number(monthlySalary) / 26;
     }
-    const pct = (note * Number(params.pctPerPoint)) / 100;
-    const prime = pct * Number(line.presenceDays) * daily;
-    detail.push({ label: `Note ${note} × ${params.pctPerPoint} % × ${line.presenceDays} j × ${r3(daily)}`, value: r3(prime) });
+    const manual = line.pct != null && line.pct !== '';
+    if (manual && Number(line.pct) > 100) throw new Error(`% de prime au-delà de 100 : ${line.pct}`);
+    const pctValue = manual ? Number(line.pct) : note * Number(params.pctPerPoint);
+    const prime = (pctValue / 100) * Number(line.presenceDays) * daily;
+    const how = manual ? `Note ${note} → ${line.pct} % (saisi)` : `Note ${note} × ${params.pctPerPoint} %`;
+    detail.push({ label: `${how} × ${line.presenceDays} j × ${r3(daily)}`, value: r3(prime) });
     total += prime;
   } else {
     if (!monthlySalary) throw new Error('salaire de base absent de la fiche paie');
@@ -196,11 +204,11 @@ export function computeRendementLine(
 export const DEFAULT_ACTIVITIES: ActivityInput[] = [
   ...(
     [
-      // Le fichier récolte de novembre utilise encore 2,54 DT (SMAG 20,320 ÷ 8) ; les autres 2,66.
+      // Les fichiers récolte et couchage de novembre utilisent 2,54 DT (SMAG 20,320 ÷ 8) ; les autres 2,66.
       ['RECOLTE', 'Récolte', '0', '2.540'],
       ['PALISSAGE', 'Palissage', '3', '2.660'],
       ['EFFEUILLAGE', 'Effeuillage', '0', '2.660'],
-      ['COUCHAGE', 'Couchage', '3', '2.660'],
+      ['COUCHAGE', 'Couchage', '3', '2.540'],
       ['TAILLE_BG', 'Taille de bourgeons', '0', '2.660'],
       ['TUTA', 'Tuta', '0', '2.660'],
     ] as const
@@ -209,6 +217,13 @@ export const DEFAULT_ACTIVITIES: ActivityInput[] = [
   ),
   activityInputSchema.parse({ code: 'ASSISTANCE', label: 'Assistance + traitement', kind: 'NOTE_JOURS', params: { pctPerPoint: '2.5', dailyBase: 'FIXE', dailyAmount: '20.320' } }),
   activityInputSchema.parse({ code: 'ENTRETIEN', label: 'Entretien + ménage', kind: 'NOTE_JOURS', params: { pctPerPoint: '2', dailyBase: 'SALAIRE' } }),
+  // Même fichier : les salariés sans salaire de base dans la colonne SB sont calculés sur 21,336 DT par jour.
+  activityInputSchema.parse({
+    code: 'ENTRETIEN_FIXE',
+    label: 'Entretien + ménage (base fixe)',
+    kind: 'NOTE_JOURS',
+    params: { pctPerPoint: '2', dailyBase: 'FIXE', dailyAmount: '21.336' },
+  }),
   activityInputSchema.parse({
     code: 'CHAUFFEUR',
     label: 'Chauffeurs',
@@ -221,7 +236,7 @@ export const DEFAULT_ACTIVITIES: ActivityInput[] = [
         { code: 'RECLAM_PRINC', label: 'Aucune réclamation (activité principale)', weight: '0.10', scale: 'OUI_NON' },
         { code: 'RECLAM_SEC', label: 'Aucune réclamation (activité secondaire)', weight: '0.10', scale: 'OUI_NON' },
         { code: 'NOTE_DT', label: 'Note du directeur technique (1 à 5)', weight: '0.10', scale: 'NOTE_5' },
-        { code: 'NOTE_MAG', label: 'Note du magasinier (1 à 5)', weight: '0.10', scale: 'NOTE_5' },
+        { code: 'NOTE_MAG', label: 'Note du responsable maintenance (1 à 5)', weight: '0.10', scale: 'NOTE_5' },
         { code: 'GASOIL', label: 'Consommation gasoil < moyenne 3 mois', weight: '0.10', scale: 'OUI_NON' },
         { code: 'MAINTENANCE', label: 'Coût maintenance < moyenne 3 mois', weight: '0.10', scale: 'OUI_NON' },
         { code: 'PROPRETE', label: 'Véhicule propre', weight: '0.05', scale: 'OUI_NON' },

@@ -34,6 +34,8 @@ interface Draft {
   weeks: Record<number, { value: string; note: string }>;
   presenceDays: string;
   note: string;
+  /** % de prime saisi (vide : note × % par point). */
+  pct: string;
   answers: Record<string, number>;
   extras: Extra[];
   comment: string;
@@ -51,6 +53,7 @@ function toDraft(l: Sheet['lines'][number]): Draft {
     weeks: Object.fromEntries(l.data.weeks.map((w) => [w.week, { value: w.value.replace('.', ','), note: w.note.replace('.', ',') }])),
     presenceDays: l.data.presenceDays === '0' ? '' : l.data.presenceDays.replace('.', ','),
     note: l.data.note === '0' ? '' : l.data.note.replace('.', ','),
+    pct: l.data.pct ? l.data.pct.replace('.', ',') : '',
     answers: l.data.answers,
     extras: l.data.extras,
     comment: l.data.comment ?? '',
@@ -67,6 +70,7 @@ function lineData(d: Draft, weeks: number[]): LineData {
       .map((w) => ({ ...w, note: w.note || '0' })),
     presenceDays: norm(d.presenceDays) || '0',
     note: norm(d.note) || '0',
+    pct: norm(d.pct) || null,
     answers: d.answers,
     extras: d.extras,
     comment: d.comment.trim() || null,
@@ -88,6 +92,8 @@ function inputError(d: Draft, weeks: number[]): string | null {
   if (p && (!isNum(p) || Number(p) > 31)) return 'jours de présence invalides';
   const n = norm(d.note);
   if (n && (!isNum(n) || Number(n) > 10)) return 'note entre 0 et 10';
+  const pc = norm(d.pct);
+  if (pc && (!/^\d{1,3}(\.\d{1,4})?$/.test(pc) || Number(pc) > 100)) return '% de prime entre 0 et 100';
   return null;
 }
 
@@ -298,7 +304,7 @@ function SheetEditor({ sheet }: { sheet: Sheet }) {
             title={`${rows.length} ouvrier(s)`}
             description={
               kind === 'NOTE_JOURS'
-                ? `Prime = note × ${p.pctPerPoint.replace('.', ',')} % × jours × ${p.dailyBase === 'FIXE' ? `${p.dailyAmount.replace('.', ',')} DT` : 'salaire de base ÷ 26'}.`
+                ? `Prime = note × ${p.pctPerPoint.replace('.', ',')} % (ou le % saisi) × jours × ${p.dailyBase === 'FIXE' ? `${p.dailyAmount.replace('.', ',')} DT` : 'salaire de base ÷ 26'}.`
                 : kind === 'CRITERES'
                   ? `Prime = points obtenus × ${p.salaryPct} % du salaire de base (calculée par le logiciel : le salaire n’est pas affiché).`
                   : 'Laissez la cadence vide pour une semaine non travaillée.'
@@ -326,6 +332,12 @@ function SheetEditor({ sheet }: { sheet: Sheet }) {
                       ))}
                     {showPresence && <th className="px-1 py-2 text-end font-semibold">Jours</th>}
                     {kind === 'NOTE_JOURS' && <th className="px-1 py-2 text-end font-semibold">Note /10</th>}
+                    {kind === 'NOTE_JOURS' && (
+                      <th className="px-1 py-2 text-end font-semibold" title="Vide : note × % par point. À remplir seulement si le % décidé est différent.">
+                        % prime
+                        <span className="block font-normal">si différent</span>
+                      </th>
+                    )}
                     {kind === 'CRITERES' &&
                       p.criteria.map((c) => (
                         <th key={c.code} className="max-w-28 px-1 py-2 text-center font-semibold" title={c.label}>
@@ -395,6 +407,19 @@ function SheetEditor({ sheet }: { sheet: Sheet }) {
                               disabled={readOnly}
                               value={r.note}
                               onChange={(e) => edit(r.employeeId, (d) => ({ ...d, note: e.target.value }))}
+                            />
+                          </td>
+                        )}
+                        {kind === 'NOTE_JOURS' && (
+                          <td className="px-1 py-1.5">
+                            <Input
+                              aria-label={`% de prime — ${r.displayName}`}
+                              className={cn(cell, 'ms-auto w-16')}
+                              inputMode="decimal"
+                              disabled={readOnly}
+                              placeholder={isNum(norm(r.note)) && norm(r.note) ? String(Math.round(Number(norm(r.note)) * Number(p.pctPerPoint) * 1000) / 1000).replace('.', ',') : ''}
+                              value={r.pct}
+                              onChange={(e) => edit(r.employeeId, (d) => ({ ...d, pct: e.target.value }))}
                             />
                           </td>
                         )}
@@ -503,6 +528,7 @@ function SheetEditor({ sheet }: { sheet: Sheet }) {
                 weeks: {},
                 presenceDays: '',
                 note: '',
+                pct: '',
                 answers: {},
                 extras: [],
                 comment: '',
