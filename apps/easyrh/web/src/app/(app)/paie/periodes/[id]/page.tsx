@@ -2,11 +2,14 @@
 
 import { variablesInputSchema, PAY_MODE_LABELS, type PayItem, type PayVariables } from '@easy/rh-shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, Calculator, CheckCheck, Download, FileText, Fingerprint, Printer, RefreshCw, RotateCcw, Save, ShieldCheck, Tractor } from 'lucide-react';
+import { UsersRound, AlertTriangle, Calculator, CheckCheck, Download, FileText, Fingerprint, Printer, RefreshCw, RotateCcw, Save, ShieldCheck, Tractor } from 'lucide-react';
 import Link from 'next/link';
 import { memo, use, useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/shell/app-shell';
+import { GroupEntry, type Change } from '@/components/paie/group-entry';
+import { InlineProfile } from '@/components/paie/inline-profile';
+import type { PointageMonth } from '@/lib/pointage-types';
 import { ItemsDialog } from '@/components/paie/items-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -43,7 +46,7 @@ function payload(v: PayVariables) {
   });
 }
 
-const VariablesRow = memo(function VariablesRow({ periodId, row, editable, canSlip, draft, onChange, locked }: {
+const VariablesRow = memo(function VariablesRow({ periodId, row, editable, canSlip, draft, onChange, locked, issue }: {
   periodId: string;
   row: PeriodRow;
   editable: boolean;
@@ -51,6 +54,7 @@ const VariablesRow = memo(function VariablesRow({ periodId, row, editable, canSl
   draft?: Draft;
   onChange: (r: PeriodRow, v: PayVariables | null) => void;
   locked: boolean;
+  issue?: string;
 }) {
   const [itemsOpen, setItemsOpen] = useState(false);
   const [typing, setTyping] = useState<{ key: string; value: string } | null>(null);
@@ -75,6 +79,7 @@ const VariablesRow = memo(function VariablesRow({ periodId, row, editable, canSl
             </span>
           )}
         </p>
+        {issue && <p className="mt-1 text-xs font-medium text-amber-700 dark:text-warning">{issue}</p>}
         {row.payslip?.warnings.map((warning, i) => <p key={i} className="mt-1 text-xs text-amber-700 dark:text-warning">{warning}</p>)}
       </Td>
       {COLS.map((c) => (
@@ -183,6 +188,8 @@ export default function PeriodPage({ params }: { params: Promise<{ id: string }>
 
 function PeriodEditor({ id }: { id: string }) {
   const [drafts, setDrafts] = useState<Drafts>({});
+  const [groupOpen, setGroupOpen] = useState(false);
+  const [profileId, setProfileId] = useState('');
   const [search, setSearch] = useState('');
   const [team, setTeam] = useState('');
   const [filter, setFilter] = useState('all');
@@ -223,6 +230,12 @@ function PeriodEditor({ id }: { id: string }) {
   const { can, me } = useAuth();
   const qc = useQueryClient();
   const q = useQuery({ queryKey: ['period', id], refetchOnWindowFocus: !dirtyCount && !saving, refetchOnReconnect: !dirtyCount && !saving, queryFn: () => api<Period>(`/paie/periods/${id}`) });
+  const month = q.data?.month;
+  const pointage = useQuery({
+    queryKey: ['pointage-month', month],
+    queryFn: () => api<PointageMonth>('/pointage/mois?month=' + month),
+    enabled: !!month && can('pointage.read') && can('periods.prepare') && ['DRAFT', 'CALCULATED'].includes(q.data?.status ?? ''),
+  });
   const [calcErrors, setCalcErrors] = useState<{ employeeId: string; displayName: string; message: string }[]>([]);
   const [reopenOpen, setReopenOpen] = useState(false);
   const [reason, setReason] = useState('');
@@ -233,8 +246,27 @@ function PeriodEditor({ id }: { id: string }) {
     void qc.invalidateQueries({ queryKey: ['periods'] });
     void qc.invalidateQueries({ queryKey: ['pay-dashboard'] });
   };
-  // Use the existing audited, permission-checked endpoint. Keep unsaved rows after a partial failure.
-  const saveAll = async () => {
+  const applyGroup = (changes: Change[]) => {
+    setDrafts((current) => {
+      const next = { ...current };
+      for (const { row, value } of changes) {
+        const existing = current[row.employeeId];
+        const base = existing?.base ?? row.variables;
+        if (same(value, base)) delete next[row.employeeId];
+        else next[row.employeeId] = { base, value, source: existing?.source ?? row.source, name: row.displayName };
+      }
+      return next;
+    });
+    setSaveError('');
+    setSearch('');
+    setTeam('');
+    setFilter('changed');
+    setPage(0);
+    setGroupOpen(false);
+    toast.success(changes.length + ' ligne(s) ajoutée(s) au brouillon. Vérifiez avant de sauvegarder.');
+  };
+
+  const saveAll = async (calculate = false) => {
     if (saving || !dirtyCount) return;
     setSaving(true);
     setSaveError('');
@@ -256,17 +288,43 @@ function PeriodEditor({ id }: { id: string }) {
       if (latest.status !== q.data?.status || latest.calculatedAt !== q.data?.calculatedAt)
         throw new Error('La période a changé. Actualisez-la avant de reprendre.');
       for (const { employeeId, edit } of edits) check(employeeId, edit);
-      for (const { employeeId, edit, data } of edits) {
-        name = edit.name;
-        check(employeeId, edit);
-        latest = await put<Period>('/paie/periods/' + id + '/variables/' + employeeId, data);
-        delete left[employeeId];
+      // Plafonner aussi la taille pour les salariés ayant de nombreuses primes.
+      let cursor = 0;
+      while (cursor < edits.length) {
+        const batch: { employeeId: string; revision: string; variables: PayVariables }[] = [];
+        let bytes = 0;
+        if (latest.revision) {
+          for (const next of edits.slice(cursor, cursor + 200)) {
+            check(next.employeeId, next.edit);
+            const revision = latest.rows.find(r => r.employeeId === next.employeeId)?.revision;
+            if (!revision) break;
+            const item = { employeeId: next.employeeId, revision, variables: next.data };
+            bytes += new TextEncoder().encode(JSON.stringify(item)).length + 1;
+            if (bytes > 85000) break;
+            batch.push(item);
+          }
+        }
+        if (batch.length) {
+          name = '';
+          latest = await put<Period>('/paie/periods/' + id + '/variables', { revision: latest.revision, rows: batch });
+          for (const r of batch) delete left[r.employeeId];
+          cursor += batch.length;
+        } else {
+          // Ancienne API pendant une mise à jour progressive.
+          const { employeeId, edit, data } = edits[cursor];
+          name = edit.name;
+          check(employeeId, edit);
+          latest = await put<Period>('/paie/periods/' + id + '/variables/' + employeeId, data);
+          delete left[employeeId];
+          cursor++;
+        }
         qc.setQueryData(['period', id], latest);
       }
       setCalcErrors([]);
       setPeriod(latest);
       if (filter === 'changed') { setFilter('all'); setPage(0); }
-      toast.success(edits.length + ' ligne(s) enregistrée(s). Vous pouvez lancer le calcul.');
+      if (calculate) calc.mutate();
+      else toast.success(edits.length + ' ligne(s) enregistrée(s). Vous pouvez lancer le calcul.');
     } catch (error) {
       const saved = dirtyCount - Object.keys(left).length;
       if (saved) {
@@ -308,9 +366,11 @@ function PeriodEditor({ id }: { id: string }) {
     mutationFn: () => post<{ added: number; imported: number }>(`/paie/periods/${id}/import-work`),
     onSuccess: (r) => {
       void qc.invalidateQueries({ queryKey: ['period', id] });
+      void qc.invalidateQueries({ queryKey: ['periods'] });
+      void qc.invalidateQueries({ queryKey: ['pay-dashboard'] });
       toast.success(`${r.added} salarié(s) ajouté(s), ${r.imported} pointage(s) actualisé(s)`);
     },
-    onError: (e) => toast.error(e.message),
+    onError: (e) => toast.error('Actualisation impossible. Relancez « Actualiser les salariés ». ' + e.message),
   });
   const dlFile = async (path: string) => {
     setDl(path);
@@ -338,12 +398,26 @@ function PeriodEditor({ id }: { id: string }) {
           const editable = can('periods.prepare') && (p.status === 'DRAFT' || p.status === 'CALCULATED');
           const locked = saving || calc.isPending || prepare.isPending || approve.isPending || importWork.isPending || reopen.isPending;
           const busy = locked || dirtyCount > 0;
+          const issues = new Map<string, string>();
+          if (editable) {
+            const clockRows = new Map(pointage.data?.rows.map(r => [r.employeeId, r]));
+            for (const r of p.rows) {
+              const v = drafts[r.employeeId]?.value ?? r.variables;
+              const clock = clockRows.get(r.employeeId);
+              if (clock?.incompleteDays) issues.set(r.employeeId, clock.incompleteDays + ' jour(s) incomplet(s) à la pointeuse');
+              else if ((r.payMode === 'JOURNALIER' && !Number(norm(v.daysWorked))) || (r.payMode === 'HORAIRE' && !Number(norm(v.hoursWorked)))) {
+                issues.set(r.employeeId, r.payMode === 'JOURNALIER' ? 'Aucun jour saisi' : 'Aucune heure saisie');
+              }
+            }
+          }
+          const needsReview = (r: PeriodRow) => issues.has(r.employeeId) || !!r.payslip?.warnings.length || calcErrors.some(e => e.employeeId === r.employeeId);
+          const reviewCount = p.rows.filter(needsReview).length;
           const teams = [...new Set(p.rows.flatMap((r) => r.teamCode ? [r.teamCode] : []))].sort();
           const needle = search.trim().toLocaleLowerCase('fr');
           const filtered = p.rows.filter((r) =>
             (!needle || [r.displayName, r.matricule, r.teamCode, ...r.siteCodes].join(' ').toLocaleLowerCase('fr').includes(needle)) &&
             (!team || r.teamCode === team) &&
-            (filter === 'all' || (filter === 'warnings' && (r.payslip?.warnings.length || calcErrors.some((e) => e.employeeId === r.employeeId))) ||
+            (filter === 'all' || (filter === 'warnings' && needsReview(r)) ||
               (filter === 'changed' && drafts[r.employeeId]) || filter === r.source));
           const last = Math.max(0, Math.ceil(filtered.length / 50) - 1);
           const current = Math.min(last, page);
@@ -501,12 +575,14 @@ function PeriodEditor({ id }: { id: string }) {
                       </p>
                       <div className="flex flex-wrap gap-2">
                         {p.missingProfiles.map((m) => (
-                          !can('profiles.read') ? <span key={m.id}>{m.displayName}</span> : <Link key={m.id} href={`/paie/salaries/${m.id}`} className="rounded-full border border-amber-300 bg-surface px-3 py-1 hover:bg-muted">
+                          !can('profiles.read') ? <span key={m.id}>{m.displayName}</span> : editable && can('profiles.write') ? (
+                            <Button key={m.id} size="sm" variant="outline" disabled={busy} onClick={() => setProfileId(m.id)}>Compléter · {m.displayName}</Button>
+                          ) : <Link key={m.id} href={`/paie/salaries/${m.id}`} className="rounded-full border border-amber-300 bg-surface px-3 py-1 hover:bg-muted">
                             {m.displayName}
                           </Link>
                         ))}
                       </div>
-                      <p className="mt-2 text-xs text-muted-foreground">Complétez leur fiche puis cliquez sur « Actualiser les salariés ».</p>
+                      <p className="mt-2 text-xs text-muted-foreground">{dirtyCount ? "Enregistrez les variables avant de compléter une fiche." : "Vérifiez les fiches avant de calculer les bulletins."}</p>
                     </CardBody>
                   </Card>
                 )}
@@ -514,6 +590,14 @@ function PeriodEditor({ id }: { id: string }) {
                 <Card>
                   <CardHeader
                     title="Variables du mois"
+                    actions={<div className="flex flex-wrap gap-2">
+                      {reviewCount > 0 && <Button size="sm" variant="outline" onClick={() => {setFilter(filter === 'warnings' ? 'all' : 'warnings'); setTeam(''); setSearch(''); setPage(0);}}>
+                        <AlertTriangle /> {filter === 'warnings' ? 'Voir tout' : 'À vérifier (' + reviewCount + ')'}
+                      </Button>}
+                      {editable && p.rows.length > 0 && <Button variant="secondary" size="sm" disabled={locked} onClick={() => setGroupOpen(true)}>
+                        <UsersRound /> Saisie groupée · Excel
+                      </Button>}
+                    </div>}
                     description={
                       <>
                         {totals.n} salarié(s)
@@ -551,7 +635,8 @@ function PeriodEditor({ id }: { id: string }) {
                         <Button variant="ghost" size="sm" disabled={locked} onClick={() => {
                           if (confirm('Annuler toutes les modifications non enregistrées ?')) { setDrafts({}); setSaveError(''); setFilter('all'); void q.refetch(); }
                         }}>Tout annuler</Button>
-                        <Button size="sm" disabled={locked || !editable} loading={saving} onClick={saveAll}><Save /> Enregistrer tout ({dirtyCount})</Button>
+                        <Button size="sm" disabled={locked || !editable} loading={saving} variant="outline" onClick={() => void saveAll()}><Save /> Enregistrer tout ({dirtyCount})</Button>
+                        <Button size="sm" disabled={locked || !editable} onClick={() => void saveAll(true)}><Calculator /> Enregistrer et calculer</Button>
                       </div>
                       {saveError && <p role="alert" className="w-full text-danger">{saveError}</p>}
                     </div>
@@ -576,7 +661,7 @@ function PeriodEditor({ id }: { id: string }) {
                       </THead>
                       <TBody>
                         {visible.map((r) => (
-                          <VariablesRow key={r.employeeId} periodId={id} row={r} editable={editable} canSlip={!busy && can('payslips.read')} draft={drafts[r.employeeId]} locked={locked} onChange={onChange} />
+                          <VariablesRow key={r.employeeId} periodId={id} row={r} editable={editable} canSlip={!busy && can('payslips.read')} draft={drafts[r.employeeId]} issue={issues.get(r.employeeId)} locked={locked} onChange={onChange} />
                         ))}
                       </TBody>
                     </Table>
@@ -591,6 +676,15 @@ function PeriodEditor({ id }: { id: string }) {
                 </Card>
               </div>
 
+              {editable && groupOpen && <GroupEntry rows={p.rows} team={team} month={monthLabel(p.month)}
+                current={r => drafts[r.employeeId]?.value ?? r.variables}
+                close={() => setGroupOpen(false)} apply={applyGroup} />}
+              {editable && profileId && can('profiles.write') && can('profiles.read') && (
+                <InlineProfile id={profileId} close={() => setProfileId('')} saved={() => {
+                  setProfileId('');
+                  importWork.mutate();
+                }} />
+              )}
               <Dialog
                 open={reopenOpen}
                 onOpenChange={setReopenOpen}

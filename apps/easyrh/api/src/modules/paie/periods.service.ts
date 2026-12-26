@@ -193,6 +193,7 @@ export class PeriodsService {
     const name = (uid: string | null) => users.find((x) => x.id === uid)?.fullName ?? null;
     return {
       ...this.summary({ ...p, bareme: { label: p.bareme.label } }),
+      revision: p.updatedAt.toISOString(),
       preparedBy: name(p.preparedById),
       approvedBy: name(p.approvedById),
       baremeEffectiveFrom: toDay(p.bareme.effectiveFrom),
@@ -207,6 +208,7 @@ export class PeriodsService {
           siteCodes: v.employee.siteCodes,
           payMode: v.employee.profile?.payMode ?? null,
           cnssRegime: v.employee.profile?.cnssRegime ?? null,
+          revision: v.updatedAt.toISOString(),
           source: v.source,
           variables: variablesOf(v),
           rendement: rendement.get(v.employeeId) ?? null,
@@ -243,6 +245,48 @@ export class PeriodsService {
     });
     await this.audit.log(u, { action: 'period.work_imported', entityType: 'PayPeriod', entityId: id, data: r });
     return r;
+  }
+
+  // Une transaction par lot, une seule relecture de la paie, même traçabilité par salarié.
+  async saveBatch(u: AuthUser, id: string, batch: {
+    revision: string;
+    rows: { employeeId: string; revision: string; variables: PayVariables }[];
+  }) {
+    await this.prisma.tx(async (tx) => {
+      const p = await this.load(id, tx);
+      this.editable(p.status);
+      const locked = await tx.payPeriod.updateMany({
+        where: { id, status: p.status, updatedAt: new Date(batch.revision) },
+        data: { updatedAt: new Date(Math.max(Date.now(), p.updatedAt.getTime() + 1)) },
+      });
+      if (!locked.count) throw AppError.conflict('STALE_VERSION');
+      const rows = await tx.payVariable.findMany({
+        where: { periodId: id, employeeId: { in: batch.rows.map((r) => r.employeeId) } },
+      });
+      const byId = new Map(rows.map((r) => [r.employeeId, r]));
+      for (const { employeeId, revision, variables } of batch.rows) {
+        const row = byId.get(employeeId);
+        if (!row || row.updatedAt.toISOString() !== revision) throw AppError.conflict('STALE_VERSION', { employeeId });
+        const written = await tx.payVariable.updateMany({
+          where: { id: row.id, periodId: id, updatedAt: row.updatedAt },
+          data: {
+            ...variables,
+            items: variables.items as unknown as Prisma.InputJsonValue,
+            source: sameAttendance(row, variables) ? row.source : 'MANUEL',
+            updatedById: u.userId,
+          },
+        });
+        if (!written.count) throw AppError.conflict('STALE_VERSION', { employeeId });
+      }
+      if (p.status === 'CALCULATED') await this.backToDraft(tx, id);
+      await tx.auditLog.createMany({
+        data: batch.rows.map(({ employeeId }) => ({
+          userId: u.userId, ip: u.ip, action: 'period.variables_updated', entityType: 'PayPeriod', entityId: id,
+          data: { employeeId },
+        })),
+      });
+    });
+    return this.get(id);
   }
 
   async setVariables(u: AuthUser, id: string, employeeId: string, input: PayVariables) {
@@ -311,6 +355,11 @@ export class PeriodsService {
 
     const total = (k: 'gross' | 'net' | 'employerCost') => fromMillimes(results.reduce((a, x) => a + toMillimes(x.r[k]), 0));
     await this.prisma.tx(async (tx) => {
+      // Une saisie groupée concurrente invalide le calcul construit sur les anciennes variables.
+      const locked = await tx.payPeriod.updateMany({
+        where: { id, status: p.status, updatedAt: p.updatedAt }, data: { updatedAt: new Date() },
+      });
+      if (!locked.count) throw AppError.conflict('STALE_VERSION');
       await tx.payslip.deleteMany({ where: { periodId: id } });
       await tx.payslip.createMany({
         data: results.map(({ v, r, profile, variables, gradeUsed }) => ({
@@ -349,7 +398,11 @@ export class PeriodsService {
   async prepare(u: AuthUser, id: string) {
     const p = await this.load(id);
     if (p.status !== 'CALCULATED') throw AppError.invalidState({ status: p.status, expected: 'CALCULATED' });
-    await this.prisma.payPeriod.update({ where: { id }, data: { status: 'PREPARED', preparedById: u.userId, preparedAt: new Date() } });
+    const prepared = await this.prisma.payPeriod.updateMany({
+      where: { id, status: 'CALCULATED', updatedAt: p.updatedAt },
+      data: { status: 'PREPARED', preparedById: u.userId, preparedAt: new Date() },
+    });
+    if (!prepared.count) throw AppError.conflict('STALE_VERSION');
     await this.audit.log(u, { action: 'period.prepared', entityType: 'PayPeriod', entityId: id });
     return this.get(id);
   }

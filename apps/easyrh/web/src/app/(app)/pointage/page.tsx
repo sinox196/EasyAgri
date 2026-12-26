@@ -5,6 +5,7 @@ import { ChevronLeft, ChevronRight, Fingerprint, TriangleAlert } from 'lucide-re
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useMemo, useState } from 'react';
+import { LinkPunches } from '@/components/paie/link-punches';
 import { PayrollLink } from '@/components/shell/monthly-links';
 import { PageHeader } from '@/components/shell/app-shell';
 import { Badge } from '@/components/ui/badge';
@@ -130,12 +131,7 @@ function MonthBody({
       {d.unknownPins.length > 0 && (
         <Card className="flex gap-3 border-warning p-4 text-sm">
           <TriangleAlert className="mt-0.5 size-4 shrink-0 text-warning" aria-hidden />
-          <div>
-            <p className="font-semibold">Numéros de la pointeuse sans salarié : {d.unknownPins.map((p) => `${p.pin} (${p.count})`).join(', ')}</p>
-            <p className="text-muted-foreground">
-              Ces passages ne comptent pour personne. Ouvrez le salarié concerné et saisissez son numéro de pointeuse : ses passages déjà reçus lui seront rattachés.
-            </p>
-          </div>
+          <LinkPunches key={d.month} data={d} canManage={canManage} />
         </Card>
       )}
 

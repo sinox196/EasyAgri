@@ -71,6 +71,7 @@ export interface PeriodSummary {
 }
 
 export interface PeriodRow {
+  revision?: string;
   employeeId: string;
   matricule: string;
   displayName: string;
@@ -85,6 +86,7 @@ export interface PeriodRow {
 }
 
 export interface Period extends PeriodSummary {
+  revision?: string;
   preparedBy: string | null;
   approvedBy: string | null;
   preparedById: string | null;

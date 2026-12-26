@@ -152,4 +152,26 @@ describe('Paie', () => {
     expect(d.body.trend.map((x: { month: string }) => x.month)).toContain('2026-02');
     await t.http().get(`${API}/paie/dashboard`).set(chef.h).expect(403);
   });
+
+  it('saisie groupée atomique, permissions, version de chaque ligne et remise en brouillon', async () => {
+    const p = (await t.http().post(API + '/paie/periods').set(agent.h).send({ month: '2026-04' }).expect(201)).body;
+    const url = API + '/paie/periods/' + p.id;
+    const before = (await t.http().post(url + '/calculate').set(agent.h).expect(201)).body;
+    const rows = before.rows.map((r: { employeeId: string; revision: string }) => ({
+      employeeId: r.employeeId, revision: r.revision, variables: { advance: '15.500' },
+    }));
+    expect(rows.length).toBeGreaterThanOrEqual(2);
+    const save = (data: typeof rows, user = agent) =>
+      t.http().put(url + '/variables').set(user.h).send({ revision: before.revision, rows: data });
+    await save(rows, comptable).expect(403);
+    await save([rows[0], rows[0]]).expect(400);
+    await save([rows[0], { ...rows[1], revision: '2000-01-01T00:00:00.000Z' }]).expect(409);
+    const unchanged = (await t.http().get(url).set(agent.h).expect(200)).body;
+    expect(unchanged.status).toBe('CALCULATED');
+    expect(unchanged.rows).toEqual(before.rows);
+    const saved = (await save(rows).expect(200)).body;
+    expect(saved.status).toBe('DRAFT');
+    expect(saved.rows.every((r: { variables: { advance: string } }) => r.variables.advance === '15.500')).toBe(true);
+    await save(rows).expect(409);
+  });
 });

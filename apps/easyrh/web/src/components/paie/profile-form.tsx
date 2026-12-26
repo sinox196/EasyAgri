@@ -119,7 +119,7 @@ function fullMonth(f: Form) {
   return { daysWorked: '26', hoursWorked: f.weeklyHours === 48 ? '208' : '173.33', absenceDays: '0', overtimeNormal: '0', overtimeSpecial: '0', advance: '0', items: [] };
 }
 
-export function ProfileForm({ employee, readOnly }: { employee: Employee; readOnly: boolean }) {
+export function ProfileForm({ employee, readOnly, onSaved }: { employee: Employee; readOnly: boolean; onSaved?: () => void }) {
   const qc = useQueryClient();
   const [f, setF] = useState<Form>(() => initial(employee));
   const [preview, setPreview] = useState<PayResult | null>(null);
@@ -136,7 +136,8 @@ export function ProfileForm({ employee, readOnly }: { employee: Employee; readOn
       void qc.invalidateQueries({ queryKey: ['pay-employee', employee.id] });
       void qc.invalidateQueries({ queryKey: ['pay-employees'] });
       void qc.invalidateQueries({ queryKey: ['pay-dashboard'] });
-      void qc.invalidateQueries({ queryKey: ['period'] });
+      if (onSaved) onSaved();
+      else void qc.invalidateQueries({ queryKey: ['period'] });
       toast.success('Fiche paie enregistrée');
     },
   });
@@ -270,7 +271,7 @@ export function ProfileForm({ employee, readOnly }: { employee: Employee; readOn
       <div className="flex flex-wrap gap-2">
         {!readOnly && (
           <Button type="submit" loading={save.isPending}>
-            Enregistrer la fiche
+            {onSaved ? "Enregistrer et actualiser la paie" : "Enregistrer la fiche"}
           </Button>
         )}
         <Button type="button" variant="outline" loading={sim.isPending} disabled={usesGrade ? !grade : !normMoney(f.rate)} onClick={() => sim.mutate()}>

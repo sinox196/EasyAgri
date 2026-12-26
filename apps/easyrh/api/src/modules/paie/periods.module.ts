@@ -11,6 +11,15 @@ import { PayEmployeesModule } from './employees.module';
 import { ExportsService } from './exports';
 import { PeriodsService } from './periods.service';
 
+const batchSchema = z.object({
+  revision: z.iso.datetime(),
+  rows: z.array(z.object({
+    employeeId: z.uuid(),
+    revision: z.iso.datetime(),
+    variables: variablesInputSchema,
+  })).min(1).max(200),
+}).refine((x) => new Set(x.rows.map((r) => r.employeeId.toLowerCase())).size === x.rows.length, 'Salarié en double');
+
 function sendCsv(res: Response, f: { filename: string; body: string }) {
   res.setHeader('Content-Type', 'text/csv; charset=utf-8');
   res.setHeader('Content-Disposition', `attachment; filename="${f.filename}"`);
@@ -47,6 +56,16 @@ export class PeriodsController {
   @RequirePermission('periods.prepare')
   importWork(@CurrentUser() u: AuthUser, @Param('id', ParseUUIDPipe) id: string) {
     return this.periods.importWork(u, id);
+  }
+
+  @Put('periods/:id/variables')
+  @RequirePermission('periods.prepare')
+  saveBatch(
+    @CurrentUser() u: AuthUser,
+    @Param('id', ParseUUIDPipe) id: string,
+    @ZBody(batchSchema) body: z.infer<typeof batchSchema>,
+  ) {
+    return this.periods.saveBatch(u, id, body);
   }
 
   @Put('periods/:id/variables/:employeeId')
