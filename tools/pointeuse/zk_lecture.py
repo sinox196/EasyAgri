@@ -6,7 +6,7 @@ Rien n'est jamais écrit sur la pointeuse : ni effacement, ni modification des u
 des empreintes, de l'heure ou des réglages. Toute commande d'écriture de la bibliothèque est
 bloquée avant de partir (voir LECTURE_SEULE plus bas).
 
-  python zk_lecture.py chercher 192.168.1.0/24          trouver les pointeuses du réseau
+  python zk_lecture.py chercher [192.168.1.0/24]        trouver les pointeuses du réseau
   python zk_lecture.py info 192.168.1.201               n° de série, modèle, nombre de passages
   python zk_lecture.py exporter 192.168.1.201 -o pointages.txt [--depuis 2026-12-01]
   python zk_lecture.py envoyer 192.168.1.201 --serveur http://192.168.1.10:8105 --email rh@...
@@ -24,6 +24,7 @@ import ipaddress
 import json
 import os
 import socket
+import struct
 import sys
 import urllib.parse
 import urllib.request
@@ -62,26 +63,101 @@ def ouvrir(ip: str, port: int, mot_de_passe: int, udp: bool):
     return zk.connect()
 
 
-def chercher(reseau: str, port: int) -> None:
-    hotes = list(ipaddress.ip_network(reseau, strict=False).hosts())
-    if len(hotes) > 1024:
-        sys.exit("Réseau trop grand : donnez un /24 (ex. 192.168.1.0/24).")
+def _paquet(commande: int, session: int, reponse: int) -> bytes:
+    """En-tête du protocole ZKTeco (même calcul que la bibliothèque pyzk)."""
+    def somme(b: bytes) -> int:
+        c = 0
+        for i in range(0, len(b) - 1, 2):
+            c += b[i] | (b[i + 1] << 8)
+            if c > 65535:
+                c -= 65535
+        if len(b) % 2:
+            c += b[-1]
+        while c > 65535:
+            c -= 65535
+        c = ~c
+        while c < 0:
+            c += 65535
+        return c & 0xFFFF
+    reponse = (reponse + 1) % 65535
+    return struct.pack("<4H", commande, somme(struct.pack("<4H", commande, 0, session, reponse - 1 if reponse else 65534)), session, reponse)
 
-    def essai(h):
-        s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        s.settimeout(0.6)
+
+def _essai_udp(ip: str, port: int) -> bool:
+    """Demande de connexion en UDP (anciens modèles) ; la session est refermée aussitôt."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    s.settimeout(1.0)
+    try:
+        s.sendto(_paquet(1000, 0, 65534), (ip, port))
+        data, _ = s.recvfrom(1024)
+        if len(data) < 8:
+            return False
+        cmd, _sum, session, rep = struct.unpack("<4H", data[:8])
+        if cmd == 2000:
+            s.sendto(_paquet(1001, session, rep), (ip, port))
+        return cmd in (2000, 2005)
+    except OSError:
+        return False
+    finally:
+        s.close()
+
+
+def _essai_tcp(ip: str, port: int) -> bool:
+    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    s.settimeout(0.6)
+    try:
+        return s.connect_ex((ip, port)) == 0
+    finally:
+        s.close()
+
+
+def reseaux_du_pc() -> list[str]:
+    """Réseaux locaux du PC (en /24), pour chercher sans connaître l'adresse."""
+    ips = set()
+    try:
+        ips.update(a[4][0] for a in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET))
+    except OSError:
+        pass
+    for cible in ("192.168.1.1", "10.255.255.255"):
         try:
-            return str(h) if s.connect_ex((str(h), port)) == 0 else None
-        finally:
-            s.close()
+            u = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+            u.connect((cible, 1))
+            ips.add(u.getsockname()[0])
+            u.close()
+        except OSError:
+            pass
+    nets = []
+    for ip in sorted(ips):
+        a = ipaddress.ip_address(ip)
+        if a.is_private and not a.is_loopback and not a.is_link_local:
+            n = str(ipaddress.ip_network(f"{ip}/24", strict=False))
+            if n not in nets:
+                nets.append(n)
+    return nets
 
-    with ThreadPoolExecutor(64) as ex:
-        trouves = [h for h in ex.map(essai, hotes) if h]
-    if not trouves:
-        print(f"Aucun appareil ne répond sur le port {port} dans {reseau}.")
-        print("Vérifiez l'adresse IP de la pointeuse : Menu → Communication → Ethernet.")
-    for h in trouves:
-        print(f"Port {port} ouvert : {h}   →  python zk_lecture.py info {h}")
+
+def chercher(reseau: str | None, port: int) -> None:
+    nets = [reseau] if reseau else reseaux_du_pc()
+    if not nets:
+        sys.exit("Aucun réseau local trouvé sur ce PC : vérifiez le câble ou le Wi-Fi, puis lancez « ipconfig ».")
+    trouve = False
+    for net in nets:
+        hotes = [str(h) for h in ipaddress.ip_network(net, strict=False).hosts()]
+        if len(hotes) > 1024:
+            sys.exit("Réseau trop grand : donnez un /24 (ex. 192.168.1.0/24).")
+        print(f"Recherche dans {net} (TCP et UDP, port {port})…")
+        with ThreadPoolExecutor(64) as ex:
+            tcp = list(ex.map(lambda h: _essai_tcp(h, port), hotes))
+            udp = list(ex.map(lambda h: _essai_udp(h, port), hotes))
+        for h, t, u in zip(hotes, tcp, udp):
+            if t or u:
+                trouve = True
+                option = "" if t else " --udp"
+                print(f"  Pointeuse probable : {h} ({'TCP' if t else 'UDP'})  →  python zk_lecture.py info {h}{option}")
+    if not trouve:
+        print("Aucune pointeuse trouvée.")
+        print("Regardez l'adresse sur la pointeuse : Menu → Communication → Ethernet (Adresse IP),")
+        print("puis : python zk_lecture.py info <adresse>   (essayez aussi avec --udp)")
 
 
 def info(c) -> dict:
@@ -145,7 +221,7 @@ def main() -> None:
     ap = argparse.ArgumentParser(description="Lecture seule d'une pointeuse ZKTeco pour EasyRH & Paie.")
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("chercher", help="trouver les pointeuses du réseau local")
-    s.add_argument("reseau", help="ex. 192.168.1.0/24")
+    s.add_argument("reseau", nargs="?", help="ex. 192.168.1.0/24 ; sans rien : les réseaux de ce PC")
     for nom in ("info", "exporter", "envoyer"):
         p = sub.add_parser(nom)
         p.add_argument("ip")

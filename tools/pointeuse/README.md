@@ -13,7 +13,7 @@ pip install pyzk==0.9
 ```
 
 ```bash
-python zk_lecture.py chercher 192.168.1.0/24
+python zk_lecture.py chercher
 ```
 
 ```bash
