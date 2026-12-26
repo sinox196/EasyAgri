@@ -3,8 +3,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Download, Plus } from 'lucide-react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { FormEvent, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { FormEvent, Suspense, useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/shell/app-shell';
 import { Button } from '@/components/ui/button';
@@ -61,11 +61,22 @@ function CnssExport() {
 }
 
 export default function PeriodsPage() {
+  return <Suspense><PeriodsView /></Suspense>;
+}
+
+function PeriodsView() {
+  const selected = useSearchParams().get('mois');
+  const initial = selected && /^\d{4}-(0[1-9]|1[0-2])$/.test(selected) ? selected : currentMonth();
+  return <PeriodsList key={initial} initial={initial} />;
+}
+
+function PeriodsList({ initial }: { initial: string }) {
   const { can } = useAuth();
   const router = useRouter();
   const qc = useQueryClient();
   const list = useQuery({ queryKey: ['periods'], queryFn: () => api<PeriodSummary[]>('/paie/periods') });
-  const [month, setMonth] = useState(currentMonth());
+  const [month, setMonth] = useState(initial);
+  const existing = list.data?.find((p) => p.month === month);
   const create = useMutation({
     mutationFn: () => post<Period>('/paie/periods', { month }),
     onSuccess: (p) => {
@@ -76,7 +87,7 @@ export default function PeriodsPage() {
   });
   return (
     <>
-      <PageHeader title="Paies du mois" description="Saisie des variables → calcul → préparation → approbation par une autre personne. Une paie approuvée est figée et part vers EasyCompta." />
+      <PageHeader title="Périodes de paie" description="Saisie des variables → calcul → préparation → approbation par une autre personne. Une paie approuvée est figée et part vers EasyCompta." />
       <div className="space-y-5">
         {can('periods.prepare') && (
           <Card>
@@ -85,16 +96,17 @@ export default function PeriodsPage() {
                 className="flex flex-wrap items-end gap-3"
                 onSubmit={(e: FormEvent) => {
                   e.preventDefault();
-                  create.mutate();
+                  if (existing) router.push('/paie/periodes/' + existing.id);
+                  else if (month && list.data) create.mutate();
                 }}
               >
                 <Field label="Ouvrir la paie du mois" htmlFor="p-month">
-                  <Input id="p-month" type="month" className="w-48" value={month} onChange={(e) => setMonth(e.target.value)} />
+                  <Input required id="p-month" type="month" className="w-48" value={month} onChange={(e) => setMonth(e.target.value)} />
                 </Field>
-                <Button type="submit" loading={create.isPending}>
-                  <Plus /> Ouvrir
+                <Button type="submit" disabled={!month || !list.data} loading={create.isPending}>
+                  {existing ? 'Reprendre la paie' : <><Plus /> Créer la paie</>}
                 </Button>
-                <p className="text-xs text-muted-foreground">Les salariés ayant une fiche paie et le pointage EasyAgri du mois sont repris automatiquement.</p>
+                <p className="text-xs text-muted-foreground">Les salariés avec fiche paie sont repris automatiquement, avec le pointage disponible.</p>
                 <div className="w-full">
                   <FormError error={create.error} />
                 </div>

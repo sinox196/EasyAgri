@@ -89,6 +89,8 @@ export default function EmployeePage({ params }: { params: Promise<{ id: string 
           {e.statusReason && e.status !== 'ACTIVE' && <p className="mt-1 text-sm text-muted-foreground">Motif : {e.statusReason}</p>}
         </div>
         <div className="flex flex-wrap gap-2">
+          {can('pointage.read') && <Button variant="outline" asChild><Link href={`/pointage/${id}`}>Pointage</Link></Button>}
+          {can('profiles.read') && <Button variant="outline" asChild><Link href={`/paie/salaries/${id}`}>Fiche paie</Link></Button>}
           {can('badges.manage') && (
             <Button variant="outline" asChild>
               <Link href={`/salaries/${id}/badge`}>

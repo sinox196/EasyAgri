@@ -102,6 +102,7 @@ export default function EmployeesPage() {
                     <Th className="hidden sm:table-cell">Contrat</Th>
                     <Th className="hidden lg:table-cell">Habilitation</Th>
                     <Th>Statut</Th>
+                    {(can('profiles.read') || can('pointage.read')) && <Th>Accès rapide</Th>}
                   </tr>
                 </THead>
                 <TBody>
@@ -132,6 +133,14 @@ export default function EmployeesPage() {
                       <Td>
                         <StatusBadge status={e.status} />
                       </Td>
+                      {(can('profiles.read') || can('pointage.read')) && (
+                        <Td onClick={(ev) => ev.stopPropagation()}>
+                          <div className="flex gap-3 text-sm font-medium text-secondary">
+                            {can('pointage.read') && <Link className="hover:underline" href={`/pointage/${e.id}`}>Pointage</Link>}
+                            {can('profiles.read') && <Link className="hover:underline" href={`/paie/salaries/${e.id}`}>Paie</Link>}
+                          </div>
+                        </Td>
+                      )}
                     </Tr>
                   ))}
                 </TBody>

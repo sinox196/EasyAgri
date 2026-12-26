@@ -31,6 +31,10 @@ export default function EmployeePage({ params }: { params: Promise<{ id: string 
           <>
             <PageHeader
               title={e.displayName}
+              actions={<div className="flex gap-3 text-sm font-semibold text-secondary">
+                {can('employees.read') && <Link href={`/salaries/${e.id}`}>Dossier RH</Link>}
+                {can('pointage.read') && <Link href={`/pointage/${e.id}`}>Pointage</Link>}
+              </div>}
               description={
                 <span className="flex flex-wrap items-center gap-2">
                   <span className="font-mono">{e.matricule}</span>

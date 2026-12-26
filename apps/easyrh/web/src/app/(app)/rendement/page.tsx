@@ -6,6 +6,7 @@ import { ChevronLeft, ChevronRight, Plus } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
+import { PayrollLink } from '@/components/shell/monthly-links';
 import { PageHeader } from '@/components/shell/app-shell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -42,9 +43,10 @@ function RendementMonth() {
     <>
       <PageHeader
         title="Rendement et notes"
-        description="Le chef de production saisit les cadences et les notes de chaque ouvrier, puis envoie la fiche à la paie. Le calcul se fait dans le logiciel, comme les fichiers Excel."
+        description="Saisissez les cadences et les notes des employés, puis envoyez la fiche à la paie."
         actions={
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1">
+            <PayrollLink month={month} />
             <Button variant="outline" size="sm" aria-label="Mois précédent" onClick={() => go(shift(month, -1))}>
               <ChevronLeft />
             </Button>

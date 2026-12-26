@@ -27,7 +27,7 @@ export default function DashboardPage() {
   const q = useQuery({ queryKey: ['pay-dashboard'], queryFn: () => api<Dashboard>('/paie/dashboard') });
   return (
     <>
-      <PageHeader title="Tableau de bord" description="Masse salariale et coût du travail selon le barème tunisien en vigueur." />
+      <PageHeader title="Synthèse de la paie" description="Masse salariale et coût du travail selon le barème tunisien en vigueur." />
       <QueryState query={q}>
         {(d) => (
           <div className="space-y-5">
@@ -58,7 +58,7 @@ export default function DashboardPage() {
 
             <Card>
               <CardHeader
-                title="Période en cours"
+                title="Dernière période"
                 actions={
                   d.current && (
                     <Button asChild variant="outline" size="sm">
@@ -79,7 +79,7 @@ export default function DashboardPage() {
                 ) : (
                   <EmptyState
                     title="Aucune paie ouverte"
-                    description="Ouvrez la paie du mois : les salariés et le pointage EasyAgri sont repris automatiquement."
+                    description="Les salariés et le pointage sont repris à l’ouverture du mois."
                     action={
                       <Button asChild>
                         <Link href="/paie/periodes">Paies du mois</Link>

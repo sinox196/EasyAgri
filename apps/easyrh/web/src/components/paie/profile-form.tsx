@@ -136,6 +136,7 @@ export function ProfileForm({ employee, readOnly }: { employee: Employee; readOn
       void qc.invalidateQueries({ queryKey: ['pay-employee', employee.id] });
       void qc.invalidateQueries({ queryKey: ['pay-employees'] });
       void qc.invalidateQueries({ queryKey: ['pay-dashboard'] });
+      void qc.invalidateQueries({ queryKey: ['period'] });
       toast.success('Fiche paie enregistrée');
     },
   });

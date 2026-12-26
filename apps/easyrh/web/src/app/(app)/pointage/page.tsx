@@ -5,11 +5,12 @@ import { ChevronLeft, ChevronRight, Fingerprint, TriangleAlert } from 'lucide-re
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useMemo, useState } from 'react';
+import { PayrollLink } from '@/components/shell/monthly-links';
 import { PageHeader } from '@/components/shell/app-shell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { Input } from '@/components/ui/input';
+import { Input, Select } from '@/components/ui/input';
 import { EmptyState, Loading, QueryState } from '@/components/ui/states';
 import { Table, TBody, Td, Th, THead, Tr } from '@/components/ui/table';
 import { api } from '@/lib/api';
@@ -23,7 +24,7 @@ function PointageMonthView() {
   const month = /^\d{4}-\d{2}$/.test(sp.get('mois') ?? '') ? sp.get('mois')! : currentMonth();
   const { can } = useAuth();
   const [q, setQ] = useState('');
-  const [onlyMissing, setOnlyMissing] = useState(false);
+
   const data = useQuery({ queryKey: ['pointage-month', month], queryFn: () => api<PointageMonth>(`/pointage/mois?month=${month}`), refetchInterval: 60_000 });
   const go = (m: string) => router.replace(`/pointage?mois=${m}`);
 
@@ -33,7 +34,8 @@ function PointageMonthView() {
         title="Pointage"
         description="Jours travaillés, absences et heures supplémentaires calculés à partir de la pointeuse ZKTeco. La paie du mois les reprend toute seule."
         actions={
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1">
+            <PayrollLink month={month} />
             <Button variant="outline" size="sm" aria-label="Mois précédent" onClick={() => go(shiftMonth(month, -1))}>
               <ChevronLeft />
             </Button>
@@ -46,7 +48,7 @@ function PointageMonthView() {
       />
       <QueryState query={data}>
         {(d) => (
-          <MonthBody d={d} q={q} setQ={setQ} onlyMissing={onlyMissing} setOnlyMissing={setOnlyMissing} canManage={can('pointage.manage')} />
+          <MonthBody initial={sp.get('vue') === 'incomplets' ? 'incomplete' : 'all'} d={d} q={q} setQ={setQ} canManage={can('pointage.manage')} />
         )}
       </QueryState>
     </>
@@ -54,24 +56,28 @@ function PointageMonthView() {
 }
 
 function MonthBody({
+  initial,
   d,
   q,
   setQ,
-  onlyMissing,
-  setOnlyMissing,
   canManage,
 }: {
+  initial: string;
   d: PointageMonth;
   q: string;
   setQ: (s: string) => void;
-  onlyMissing: boolean;
-  setOnlyMissing: (b: boolean) => void;
   canManage: boolean;
 }) {
+  const [view, setView] = useState(initial);
+  const [team, setTeam] = useState('');
+  const teams = [...new Set(d.rows.flatMap((r) => r.teamCode ? [r.teamCode] : []))].sort();
+  const selectedTeam = teams.includes(team) ? team : '';
+  const incomplete = d.rows.filter((r) => r.incompleteDays > 0).length;
   const rows = useMemo(() => {
     const s = q.trim().toLowerCase();
-    return d.rows.filter((r) => (!onlyMissing || !r.covered) && (!s || r.displayName.toLowerCase().includes(s) || r.matricule.toLowerCase().includes(s) || r.effectivePin === s));
-  }, [d.rows, q, onlyMissing]);
+    return d.rows.filter((r) => (!selectedTeam || r.teamCode === selectedTeam) &&
+      (view === 'all' || (view === 'missing' && !r.covered) || (view === 'incomplete' && r.incompleteDays > 0) || (view === 'absences' && Number(r.absenceDays) > 0)) && (!s || r.displayName.toLowerCase().includes(s) || r.matricule.toLowerCase().includes(s) || r.effectivePin === s));
+  }, [d.rows, q, selectedTeam, view]);
   const covered = d.rows.filter((r) => r.covered).length;
   const active = d.clocks.filter((c) => c.isActive);
   const pending = d.clocks.filter((c) => !c.isActive);
@@ -137,9 +143,18 @@ function MonthBody({
         <div className="flex flex-wrap items-center gap-3 border-b border-border px-5 py-3 text-sm">
           <span className="font-semibold capitalize">{monthLabel(d.month)}</span>
           <Input className="h-8 w-56" placeholder="Nom, matricule ou n° pointeuse" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Rechercher" />
-          <label className="flex items-center gap-2 text-muted-foreground">
-            <input type="checkbox" checked={onlyMissing} onChange={(e) => setOnlyMissing(e.target.checked)} /> Sans pointage seulement
-          </label>
+          <Select aria-label="Équipe" className="w-52" value={selectedTeam} onChange={(ev) => setTeam(ev.target.value)}>
+            <option value="">Toutes les équipes</option>
+            {teams.map((t) => <option key={t}>{t}</option>)}
+          </Select>
+          <Select aria-label="Filtrer les pointages" className="w-52" value={view} onChange={(ev) => setView(ev.target.value)}>
+            <option value="all">Tous les pointages</option>
+            <option value="incomplete">Incomplets ({incomplete})</option>
+            <option value="missing">Sans pointage ({d.rows.length - covered})</option>
+            <option value="absences">Avec absence</option>
+          </Select>
+          <span className="tabular-nums text-muted-foreground">{rows.length} / {d.rows.length}</span>
+          {canManage && <Link className="font-medium text-secondary hover:underline" href="/pointage/pointeuses">Pointeuses</Link>}
         </div>
         {rows.length === 0 ? (
           <EmptyState title="Aucun salarié" description="Aucun salarié ne correspond à la recherche." />

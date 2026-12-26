@@ -31,9 +31,10 @@ function EmployeesList() {
   const [q, setQ] = useState('');
   const status = sp.get('statut') ?? 'ACTIVE';
   const profile = sp.get('profil') ?? 'ALL';
-  const params = new URLSearchParams({ status, profile });
+  const params = new URLSearchParams({ status: status === 'IN_POST' ? 'ALL' : status, profile });
   if (q.trim()) params.set('q', q.trim());
-  const list = useQuery({ queryKey: ['pay-employees', params.toString()], queryFn: () => api<EmployeeRow[]>(`/paie/employees?${params}`), placeholderData: keepPreviousData });
+  const list = useQuery({ queryKey: ['pay-employees', params.toString()], queryFn: () => api<EmployeeRow[]>(`/paie/employees?${params}`), placeholderData: keepPreviousData,
+    select: (rows) => status === 'IN_POST' ? rows.filter((r) => r.status !== 'LEFT') : rows, });
   const setParam = (k: string, v: string) => {
     const n = new URLSearchParams(sp);
     n.set(k, v);
@@ -43,7 +44,7 @@ function EmployeesList() {
   return (
     <>
       <PageHeader
-        title="Salariés"
+        title="Fiches paie"
         description="Chaque dossier RH a sa fiche paie : mode de paie, salaire ou grille, technicité, régime CNSS, situation familiale, affectation, RIB."
       />
       <Card>
@@ -53,6 +54,7 @@ function EmployeesList() {
             <Input className="ps-9" placeholder="Nom ou matricule" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Rechercher" />
           </div>
           <Select className="w-40" value={status} onChange={(e) => setParam('statut', e.target.value)} aria-label="Statut">
+            <option value="IN_POST">Hors sorties</option>
             <option value="ACTIVE">Actifs</option>
             <option value="SUSPENDED">Suspendus</option>
             <option value="LEFT">Sortis</option>
@@ -66,7 +68,7 @@ function EmployeesList() {
         <QueryState
           query={list}
           isEmpty={(d) => d.length === 0}
-          empty={<EmptyState title="Aucun salarié" description="Créez d’abord les salariés dans Ressources humaines → Salariés." />}
+          empty={<EmptyState title="Aucun salarié" description="Aucun dossier ne correspond aux filtres sélectionnés." />}
         >
           {(d) => (
             <Table>
@@ -82,7 +84,7 @@ function EmployeesList() {
                 {d.map((e) => (
                   <Tr key={e.id} className="cursor-pointer" onClick={() => router.push(`/paie/salaries/${e.id}`)}>
                     <Td>
-                      <Link href={`/paie/salaries/${e.id}`} className="font-semibold hover:underline">
+                      <Link href={`/paie/salaries/${e.id}`} onClick={(ev) => ev.stopPropagation()} className="font-semibold hover:underline">
                         {e.displayName}
                       </Link>
                       <p className="text-xs text-muted-foreground">

@@ -1,9 +1,9 @@
 import { HTMLAttributes, TdHTMLAttributes, ThHTMLAttributes } from 'react';
 import { cn } from '@/lib/utils';
 
-export function Table({ className, ...props }: HTMLAttributes<HTMLTableElement>) {
+export function Table({ className, scrollClassName, ...props }: HTMLAttributes<HTMLTableElement> & { scrollClassName?: string }) {
   return (
-    <div className="w-full overflow-x-auto">
+    <div className={cn('w-full overflow-x-auto', scrollClassName)}>
       <table className={cn('w-full border-collapse text-sm', className)} {...props} />
     </div>
   );

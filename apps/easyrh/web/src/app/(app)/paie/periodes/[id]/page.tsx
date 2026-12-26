@@ -1,10 +1,10 @@
 'use client';
 
-import { PAY_MODE_LABELS, type PayItem, type PayVariables } from '@easy/rh-shared';
+import { variablesInputSchema, PAY_MODE_LABELS, type PayItem, type PayVariables } from '@easy/rh-shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { AlertTriangle, ArrowLeft, Calculator, CheckCheck, ClipboardList, Download, FileText, Fingerprint, Printer, RefreshCw, RotateCcw, Save, ShieldCheck, Tractor } from 'lucide-react';
+import { AlertTriangle, Calculator, CheckCheck, Download, FileText, Fingerprint, Printer, RefreshCw, RotateCcw, Save, ShieldCheck, Tractor } from 'lucide-react';
 import Link from 'next/link';
-import { use, useEffect, useMemo, useState } from 'react';
+import { memo, use, useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { PageHeader } from '@/components/shell/app-shell';
 import { ItemsDialog } from '@/components/paie/items-dialog';
@@ -12,7 +12,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { Dialog } from '@/components/ui/dialog';
-import { Field, Input, Textarea } from '@/components/ui/input';
+import { Field, Input, Select, Textarea } from '@/components/ui/input';
 import { EmptyState, FormError, QueryState } from '@/components/ui/states';
 import { ComptaBadge, PeriodStatusBadge, SheetStatusBadge } from '@/components/ui/status';
 import { Table, TBody, Td, Th, THead, Tr } from '@/components/ui/table';
@@ -34,27 +34,33 @@ const COLS: { key: NumKey; label: string; title: string }[] = [
 const norm = (v: string) => v.trim().replace(',', '.') || '0';
 const same = (a: PayVariables, b: PayVariables) => COLS.every((c) => Number(norm(a[c.key])) === Number(norm(b[c.key]))) && JSON.stringify(a.items) === JSON.stringify(b.items);
 
-function VariablesRow({ periodId, row, editable, canSlip, onSaved }: { periodId: string; row: PeriodRow; editable: boolean; canSlip: boolean; onSaved: (p: Period) => void }) {
-  const [v, setV] = useState<PayVariables>(row.variables);
-  const [itemsOpen, setItemsOpen] = useState(false);
-  useEffect(() => setV(row.variables), [row.variables]);
-  const dirty = !same(v, row.variables);
-  const save = useMutation({
-    mutationFn: () =>
-      put<Period>(`/paie/periods/${periodId}/variables/${row.employeeId}`, {
-        ...Object.fromEntries(COLS.map((c) => [c.key, norm(v[c.key])])),
-        items: v.items,
-      }),
-    onSuccess: (p) => {
-      onSaved(p);
-      toast.success(`Variables de ${row.displayName} enregistrées`);
-    },
-    onError: (e) => toast.error(e instanceof ApiError && Object.keys(e.fields).length ? `${e.message} ${Object.values(e.fields).join(', ')}` : e.message),
+type Draft = { base: PayVariables; value: PayVariables; source: PeriodRow['source']; name: string };
+type Drafts = Record<string, Draft>;
+function payload(v: PayVariables) {
+  return variablesInputSchema.safeParse({
+    ...Object.fromEntries(COLS.map((c) => [c.key, norm(v[c.key])])),
+    items: v.items,
   });
+}
+
+const VariablesRow = memo(function VariablesRow({ periodId, row, editable, canSlip, draft, onChange, locked }: {
+  periodId: string;
+  row: PeriodRow;
+  editable: boolean;
+  canSlip: boolean;
+  draft?: Draft;
+  onChange: (r: PeriodRow, v: PayVariables | null) => void;
+  locked: boolean;
+}) {
+  const [itemsOpen, setItemsOpen] = useState(false);
+  const [typing, setTyping] = useState<{ key: string; value: string } | null>(null);
+  const v = draft?.value ?? row.variables;
+  const dirty = !!draft;
+  const setV = (next: PayVariables) => onChange(row, next);
   const itemsTotal = v.items.reduce((a, x) => a + Number(x.amount || 0), 0);
   return (
     <Tr className={dirty ? 'bg-amber-50/60 dark:bg-amber-950/20' : undefined}>
-      <Td className="min-w-44">
+      <Td className="min-w-44 max-w-60 break-words sm:sticky sm:start-0 sm:z-10 sm:bg-surface">
         <p className="font-semibold leading-tight">{row.displayName}</p>
         <p className="text-xs text-muted-foreground">
           <span className="font-mono">{row.matricule}</span> · {row.payMode ? PAY_MODE_LABELS[row.payMode] : '—'} · {row.cnssRegime}
@@ -69,16 +75,31 @@ function VariablesRow({ periodId, row, editable, canSlip, onSaved }: { periodId:
             </span>
           )}
         </p>
+        {row.payslip?.warnings.map((warning, i) => <p key={i} className="mt-1 text-xs text-amber-700 dark:text-warning">{warning}</p>)}
       </Td>
       {COLS.map((c) => (
         <Td key={c.key} className="px-1.5 py-2">
           {editable ? (
             <Input
               aria-label={`${c.title} — ${row.displayName}`}
-              className="h-9 w-[4.5rem] px-2 text-end tabular-nums"
+              className={`h-9 scroll-mt-44 scroll-ms-64 px-1.5 text-end tabular-nums ${c.key === 'advance' ? 'w-24' : 'w-20'}`}
               inputMode="decimal"
-              value={v[c.key]}
-              onChange={(e) => setV({ ...v, [c.key]: e.target.value })}
+              disabled={locked}
+              data-variable={c.key}
+              onFocus={(e) => e.currentTarget.select()}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter') return;
+                e.preventDefault();
+                const tr = e.currentTarget.closest('tr');
+                const next = e.shiftKey ? tr?.previousElementSibling : tr?.nextElementSibling;
+                next?.querySelector<HTMLInputElement>('[data-variable="' + c.key + '"]')?.focus();
+              }}
+              value={typing?.key === c.key ? typing.value : v[c.key]}
+              onBlur={() => setTyping(null)}
+              onChange={(e) => {
+                setTyping({ key: c.key, value: e.target.value });
+                setV({ ...v, [c.key]: e.target.value });
+              }}
             />
           ) : (
             <span className="block text-end tabular-nums">{Number(v[c.key]) ? v[c.key] : '—'}</span>
@@ -86,13 +107,13 @@ function VariablesRow({ periodId, row, editable, canSlip, onSaved }: { periodId:
         </Td>
       ))}
       <Td className="px-1.5 py-2">
-        <Button size="sm" variant="ghost" disabled={!editable && !v.items.length} onClick={() => setItemsOpen(true)} title={v.items.map((x) => `${x.label} : ${x.amount}`).join('\n')}>
+        <Button size="sm" variant="ghost" disabled={locked || (!editable && !v.items.length)} onClick={() => setItemsOpen(true)} title={v.items.map((x) => `${x.label} : ${x.amount}`).join('\n')}>
           {v.items.length ? `${v.items.length} · ${dt(String(itemsTotal), false)}` : editable ? '+ prime' : '—'}
         </Button>
       </Td>
       <Td className="px-1.5 text-end tabular-nums">{row.rendement && Number(row.rendement) ? dt(row.rendement, false) : '—'}</Td>
       <Td className="text-end tabular-nums">
-        {row.payslip ? (
+        {!dirty && row.payslip ? (
           <span className="inline-flex items-center gap-1">
             {row.payslip.warnings.length > 0 && (
               <span title={row.payslip.warnings.join('\n')}>
@@ -107,8 +128,8 @@ function VariablesRow({ periodId, row, editable, canSlip, onSaved }: { periodId:
       </Td>
       <Td className="text-end">
         {dirty ? (
-          <Button size="sm" loading={save.isPending} onClick={() => save.mutate()}>
-            <Save /> Enregistrer
+          <Button variant="ghost" size="sm" disabled={locked} aria-label={'Annuler la saisie de ' + row.displayName} onClick={() => onChange(row, null)}>
+            <RotateCcw /> Annuler
           </Button>
         ) : row.payslip && canSlip ? (
           <Link href={`/paie/periodes/${periodId}/bulletin/${row.employeeId}`} className="inline-flex rounded-md p-2 hover:bg-muted" aria-label={`Bulletin de ${row.displayName}`}>
@@ -116,19 +137,19 @@ function VariablesRow({ periodId, row, editable, canSlip, onSaved }: { periodId:
           </Link>
         ) : null}
       </Td>
-      <ItemsDialog
+      {itemsOpen && <ItemsDialog
         open={itemsOpen}
         name={row.displayName}
         items={v.items}
         onClose={() => setItemsOpen(false)}
         onSave={(items: PayItem[]) => {
-          setV({ ...v, items });
+          if (editable && !locked) setV({ ...v, items });
           setItemsOpen(false);
         }}
-      />
+      />}
     </Tr>
   );
-}
+});
 
 const STEPS = [
   { s: 'DRAFT', label: 'Variables' },
@@ -157,9 +178,51 @@ function Stepper({ status }: { status: Period['status'] }) {
 
 export default function PeriodPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
+  return <PeriodEditor key={id} id={id} />;
+}
+
+function PeriodEditor({ id }: { id: string }) {
+  const [drafts, setDrafts] = useState<Drafts>({});
+  const [search, setSearch] = useState('');
+  const [team, setTeam] = useState('');
+  const [filter, setFilter] = useState('all');
+  const [page, setPage] = useState(0);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
+  const dirtyCount = Object.keys(drafts).length;
+  const onChange = useCallback((r: PeriodRow, value: PayVariables | null) => {
+    setSaveError('');
+    setDrafts((current) => {
+      const copy = { ...current };
+      const base = copy[r.employeeId]?.base ?? r.variables;
+      const source = copy[r.employeeId]?.source ?? r.source;
+      if (!value || same(base, value)) delete copy[r.employeeId];
+      else copy[r.employeeId] = { base, value, source, name: r.displayName };
+      return copy;
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!dirtyCount && !saving) return;
+    function warn(e: BeforeUnloadEvent) { e.preventDefault(); e.returnValue = true; }
+    function guard(e: MouseEvent) {
+      if (!(e.target instanceof Element) || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      if (!e.target.closest('a[href],button[data-logout]')) return;
+      if (saving || !confirm('Quitter la paie et perdre les modifications non enregistrées ?')) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+    }
+    window.addEventListener('beforeunload', warn);
+    document.addEventListener('click', guard, true);
+    return () => {
+      window.removeEventListener('beforeunload', warn);
+      document.removeEventListener('click', guard, true);
+    };
+  }, [dirtyCount, saving]);
   const { can, me } = useAuth();
   const qc = useQueryClient();
-  const q = useQuery({ queryKey: ['period', id], queryFn: () => api<Period>(`/paie/periods/${id}`) });
+  const q = useQuery({ queryKey: ['period', id], refetchOnWindowFocus: !dirtyCount && !saving, refetchOnReconnect: !dirtyCount && !saving, queryFn: () => api<Period>(`/paie/periods/${id}`) });
   const [calcErrors, setCalcErrors] = useState<{ employeeId: string; displayName: string; message: string }[]>([]);
   const [reopenOpen, setReopenOpen] = useState(false);
   const [reason, setReason] = useState('');
@@ -169,6 +232,52 @@ export default function PeriodPage({ params }: { params: Promise<{ id: string }>
     qc.setQueryData(['period', id], p);
     void qc.invalidateQueries({ queryKey: ['periods'] });
     void qc.invalidateQueries({ queryKey: ['pay-dashboard'] });
+  };
+  // Use the existing audited, permission-checked endpoint. Keep unsaved rows after a partial failure.
+  const saveAll = async () => {
+    if (saving || !dirtyCount) return;
+    setSaving(true);
+    setSaveError('');
+    const left = { ...drafts };
+    let name = '';
+    try {
+      const edits = Object.entries(drafts).map(([employeeId, edit]) => {
+        const parsed = payload(edit.value);
+        if (!parsed.success) throw new Error(edit.name + ' · ' + parsed.error.issues.map((i) => i.path.join('.') + ' : ' + i.message).join(', '));
+        return { employeeId, edit, data: parsed.data };
+      });
+      await qc.cancelQueries({ queryKey: ['period', id] });
+      let latest = await api<Period>('/paie/periods/' + id);
+      const check = (employeeId: string, edit: Draft) => {
+        const line = latest.rows.find((r) => r.employeeId === employeeId);
+        if (!line || !['DRAFT', 'CALCULATED'].includes(latest.status) || line.source !== edit.source || !same(line.variables, edit.base))
+          throw new Error('Données modifiées pour ' + edit.name + '. Vérifiez la période avant de reprendre.');
+      };
+      if (latest.status !== q.data?.status || latest.calculatedAt !== q.data?.calculatedAt)
+        throw new Error('La période a changé. Actualisez-la avant de reprendre.');
+      for (const { employeeId, edit } of edits) check(employeeId, edit);
+      for (const { employeeId, edit, data } of edits) {
+        name = edit.name;
+        check(employeeId, edit);
+        latest = await put<Period>('/paie/periods/' + id + '/variables/' + employeeId, data);
+        delete left[employeeId];
+        qc.setQueryData(['period', id], latest);
+      }
+      setCalcErrors([]);
+      setPeriod(latest);
+      if (filter === 'changed') { setFilter('all'); setPage(0); }
+      toast.success(edits.length + ' ligne(s) enregistrée(s). Vous pouvez lancer le calcul.');
+    } catch (error) {
+      const saved = dirtyCount - Object.keys(left).length;
+      if (saved) {
+        void qc.invalidateQueries({ queryKey: ['periods'] });
+        void qc.invalidateQueries({ queryKey: ['pay-dashboard'] });
+      }
+      setSaveError(saved + '/' + dirtyCount + ' confirmée(s). ' + (name ? name + ' · ' : '') + (error instanceof Error ? error.message : 'Vérifiez les lignes restantes.'));
+    } finally {
+      setDrafts(left);
+      setSaving(false);
+    }
   };
   const useAction = (path: string, ok: string, body: unknown = {}) =>
     useMutation({
@@ -199,7 +308,7 @@ export default function PeriodPage({ params }: { params: Promise<{ id: string }>
     mutationFn: () => post<{ added: number; imported: number }>(`/paie/periods/${id}/import-work`),
     onSuccess: (r) => {
       void qc.invalidateQueries({ queryKey: ['period', id] });
-      toast.success(`${r.added} salarié(s) ajouté(s), ${r.imported} pointage(s) repris d’EasyAgri`);
+      toast.success(`${r.added} salarié(s) ajouté(s), ${r.imported} pointage(s) actualisé(s)`);
     },
     onError: (e) => toast.error(e.message),
   });
@@ -223,16 +332,29 @@ export default function PeriodPage({ params }: { params: Promise<{ id: string }>
 
   return (
     <>
-      <Link href="/paie/periodes" className="mb-3 inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="size-4" /> Paies du mois
-      </Link>
+
       <QueryState query={q}>
         {(p) => {
           const editable = can('periods.prepare') && (p.status === 'DRAFT' || p.status === 'CALCULATED');
-          const busy = calc.isPending || prepare.isPending || approve.isPending || importWork.isPending;
+          const locked = saving || calc.isPending || prepare.isPending || approve.isPending || importWork.isPending || reopen.isPending;
+          const busy = locked || dirtyCount > 0;
+          const teams = [...new Set(p.rows.flatMap((r) => r.teamCode ? [r.teamCode] : []))].sort();
+          const needle = search.trim().toLocaleLowerCase('fr');
+          const filtered = p.rows.filter((r) =>
+            (!needle || [r.displayName, r.matricule, r.teamCode, ...r.siteCodes].join(' ').toLocaleLowerCase('fr').includes(needle)) &&
+            (!team || r.teamCode === team) &&
+            (filter === 'all' || (filter === 'warnings' && (r.payslip?.warnings.length || calcErrors.some((e) => e.employeeId === r.employeeId))) ||
+              (filter === 'changed' && drafts[r.employeeId]) || filter === r.source));
+          const last = Math.max(0, Math.ceil(filtered.length / 50) - 1);
+          const current = Math.min(last, page);
+          const visible = filtered.slice(current * 50, (current + 1) * 50);
           return (
             <>
               <PageHeader
+                actions={<>
+                  {can('pointage.read') && <Button variant="outline" size="sm" asChild><Link href={'/pointage?mois=' + p.month}>Pointage du mois</Link></Button>}
+                  {can('rendement.read') && <Button variant="outline" size="sm" asChild><Link href={'/rendement?mois=' + p.month}>Rendement du mois</Link></Button>}
+                </>}
                 title={`Paie de ${monthLabel(p.month)}`}
                 description={
                   <span className="flex flex-wrap items-center gap-2">
@@ -248,21 +370,21 @@ export default function PeriodPage({ params }: { params: Promise<{ id: string }>
                 <Card>
                   <CardBody className="space-y-4">
                     <Stepper status={p.status} />
-                    <div className="grid gap-3 text-sm sm:grid-cols-3">
+                    {p.status !== 'DRAFT' && <div className="grid gap-3 text-sm sm:grid-cols-3">
                       <div>
                         <p className="text-muted-foreground">Net à payer</p>
-                        <p className="text-xl font-bold tabular-nums">{p.status === 'DRAFT' ? '—' : dt(p.net)}</p>
+                        <p className="text-xl font-bold tabular-nums">{dt(p.net)}</p>
                       </div>
                       <div>
                         <p className="text-muted-foreground">Brut</p>
-                        <p className="text-xl font-bold tabular-nums">{p.status === 'DRAFT' ? '—' : dt(p.gross)}</p>
+                        <p className="text-xl font-bold tabular-nums">{dt(p.gross)}</p>
                       </div>
                       <div>
                         <p className="text-muted-foreground">Coût employeur</p>
-                        <p className="text-xl font-bold tabular-nums">{p.status === 'DRAFT' ? '—' : dt(p.employerCost)}</p>
+                        <p className="text-xl font-bold tabular-nums">{dt(p.employerCost)}</p>
                       </div>
-                    </div>
-                    <div className="space-y-1 text-xs text-muted-foreground">
+                    </div>}
+                    <div className="space-y-1 text-xs text-muted-foreground empty:hidden">
                       {p.preparedAt && (
                         <p>
                           Préparée par <strong>{p.preparedBy ?? '—'}</strong> le {fmtDateTime(p.preparedAt)}
@@ -280,7 +402,7 @@ export default function PeriodPage({ params }: { params: Promise<{ id: string }>
                       {editable && (
                         <>
                           <Button variant="outline" loading={importWork.isPending} disabled={busy} onClick={() => importWork.mutate()}>
-                            <RefreshCw /> Reprendre salariés et pointage
+                            <RefreshCw /> Actualiser les salariés
                           </Button>
                           <Button loading={calc.isPending} disabled={busy} onClick={() => calc.mutate()}>
                             <Calculator /> {p.status === 'CALCULATED' ? 'Recalculer' : 'Calculer les bulletins'}
@@ -308,14 +430,14 @@ export default function PeriodPage({ params }: { params: Promise<{ id: string }>
                           <RotateCcw /> Rouvrir
                         </Button>
                       )}
-                      {p.status !== 'DRAFT' && can('payslips.read') && (
+                      {!busy && p.status !== 'DRAFT' && can('payslips.read') && (
                         <Button asChild variant="outline">
                           <Link href={`/paie/periodes/${id}/bulletins`}>
                             <Printer /> Imprimer les bulletins
                           </Link>
                         </Button>
                       )}
-                      {p.status !== 'DRAFT' && can('exports.read') && (
+                      {!busy && p.status !== 'DRAFT' && can('exports.read') && (
                         <Button variant="outline" loading={dl === `/paie/periods/${id}/export/livre`} onClick={() => dlFile(`/paie/periods/${id}/export/livre`)}>
                           <Download /> Livre de paie
                         </Button>
@@ -339,9 +461,9 @@ export default function PeriodPage({ params }: { params: Promise<{ id: string }>
                       <ul className="space-y-1 text-sm">
                         {calcErrors.map((e) => (
                           <li key={e.employeeId}>
-                            <Link className="font-semibold underline" href={`/paie/salaries/${e.employeeId}`}>
+                            {can('profiles.read') ? <Link className="font-semibold underline" href={`/paie/salaries/${e.employeeId}`}>
                               {e.displayName}
-                            </Link>{' '}
+                            </Link> : e.displayName}{' '}
                             — {e.message}
                           </li>
                         ))}
@@ -350,45 +472,26 @@ export default function PeriodPage({ params }: { params: Promise<{ id: string }>
                   </Card>
                 )}
 
-                <Card>
-                  <CardHeader
-                    title={
-                      <span className="flex items-center gap-2">
-                        <ClipboardList className="size-4" /> Rendement et notes du chef de production
-                      </span>
-                    }
-                    description="Seules les fiches envoyées à la paie comptent. Le total de chaque salarié est versé après le net (ligne *001)."
-                    actions={
-                      <Button asChild size="sm" variant="outline">
-                        <Link href={`/rendement?mois=${p.month}`}>Ouvrir le rendement</Link>
-                      </Button>
-                    }
-                  />
-                  <CardBody>
-                    {p.rendementSheets.length ? (
-                      <ul className="grid gap-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
-                        {p.rendementSheets.map((sh) => (
-                          <li key={sh.id} className="flex items-center justify-between gap-2 rounded-lg border border-border px-3 py-2">
-                            <span>
-                              <Link className="font-medium hover:underline" href={`/rendement/${sh.id}`}>
-                                {sh.activity}
-                              </Link>
-                              <span className="block text-xs text-muted-foreground">
-                                {sh.lines} ouvrier(s) · {dt(sh.total)}
-                              </span>
-                            </span>
-                            <SheetStatusBadge status={sh.status} />
-                          </li>
-                        ))}
-                      </ul>
-                    ) : (
-                      <p className="text-sm text-muted-foreground">Aucune fiche de rendement pour ce mois.</p>
-                    )}
-                    {p.rendementSheets.some((sh) => sh.status !== 'SUBMITTED') && (
-                      <p className="mt-2 text-xs text-amber-700">Des fiches sont encore en brouillon chez le chef de production : elles ne sont pas dans la paie.</p>
-                    )}
-                  </CardBody>
-                </Card>
+                {p.rendementSheets.length > 0 && (
+                  <details className="rounded-xl border border-border bg-surface px-4 py-3 text-sm">
+                    <summary className="cursor-pointer font-medium">
+                      Rendement · {p.rendementSheets.filter((sh) => sh.status === 'SUBMITTED').length}/{p.rendementSheets.length} fiche(s) envoyée(s)
+                      {p.rendementSheets.some((sh) => sh.status !== 'SUBMITTED') &&
+                        <span className="ms-2 text-amber-700 dark:text-warning">Brouillons exclus de la paie</span>}
+                    </summary>
+                    <ul className="mt-2 grid gap-2 md:grid-cols-2">
+                      {p.rendementSheets.map((sh) => (
+                        <li key={sh.id} className="flex items-center justify-between gap-2 rounded-lg border border-border p-2">
+                          <span>
+                            {can('rendement.read') ? <Link href={'/rendement/' + sh.id} className="underline">{sh.activity}</Link> : sh.activity}
+                            {' · '}{sh.lines} employé(s) · {dt(sh.total)}
+                          </span>
+                          <SheetStatusBadge status={sh.status} />
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
 
                 {p.missingProfiles.length > 0 && p.status !== 'APPROVED' && (
                   <Card className="border-amber-300 bg-amber-50 dark:bg-amber-950/30">
@@ -398,12 +501,12 @@ export default function PeriodPage({ params }: { params: Promise<{ id: string }>
                       </p>
                       <div className="flex flex-wrap gap-2">
                         {p.missingProfiles.map((m) => (
-                          <Link key={m.id} href={`/paie/salaries/${m.id}`} className="rounded-full border border-amber-300 bg-surface px-3 py-1 hover:bg-muted">
+                          !can('profiles.read') ? <span key={m.id}>{m.displayName}</span> : <Link key={m.id} href={`/paie/salaries/${m.id}`} className="rounded-full border border-amber-300 bg-surface px-3 py-1 hover:bg-muted">
                             {m.displayName}
                           </Link>
                         ))}
                       </div>
-                      <p className="mt-2 text-xs text-muted-foreground">Complétez leur fiche puis cliquez sur « Reprendre salariés et pointage ».</p>
+                      <p className="mt-2 text-xs text-muted-foreground">Complétez leur fiche puis cliquez sur « Actualiser les salariés ».</p>
                     </CardBody>
                   </Card>
                 )}
@@ -420,15 +523,44 @@ export default function PeriodPage({ params }: { params: Promise<{ id: string }>
                             {totals.warn} à vérifier
                           </Badge>
                         )}
-                        {editable && <span className="block">Modifier une ligne après calcul remet la paie en saisie (à recalculer).</span>}
+                        {editable && <span className="block">Entrée passe à la ligne suivante. Modifier les jours ou les heures bascule la ligne en saisie manuelle.</span>}
                       </>
                     }
                   />
-                  {p.rows.length ? (
-                    <Table>
-                      <THead>
+                  <div className="flex flex-wrap items-center gap-2 border-b border-border p-3 text-sm">
+                    <Input aria-label="Rechercher dans la paie" placeholder="Nom, matricule ou site" className="max-w-xs" value={search} onChange={(e) => { setSearch(e.target.value); setPage(0); }} />
+                    <Select aria-label="Équipe" className="w-52" value={team} onChange={(e) => { setTeam(e.target.value); setPage(0); }}>
+                      <option value="">Toutes les équipes</option>
+                      {teams.map((t) => <option key={t}>{t}</option>)}
+                    </Select>
+                    <Select aria-label="Filtrer les variables" className="w-48" value={filter} onChange={(e) => { setFilter(e.target.value); setPage(0); }}>
+                      <option value="all">Toutes les lignes</option>
+                      <option value="warnings">À vérifier</option>
+                      <option value="changed">Modifiées ({dirtyCount})</option>
+                      <option value="MANUEL">Saisie manuelle</option>
+                      <option value="POINTEUSE">Pointeuse</option>
+                      <option value="EASYAGRI">EasyAgri</option>
+                    </Select>
+                    <span className="text-muted-foreground">{filtered.length} / {p.rows.length}</span>
+                    {(search || team || filter !== 'all') && <Button variant="ghost" size="sm" onClick={() => {setSearch(''); setTeam(''); setFilter('all'); setPage(0);}}>Effacer les filtres</Button>}
+                  </div>
+                  {dirtyCount > 0 && (
+                    <div className="sticky top-14 z-20 flex flex-wrap items-center justify-between gap-2 border-b border-amber-300 bg-amber-50 px-4 py-3 text-sm dark:bg-amber-950">
+                      <span>{dirtyCount} modification(s), y compris hors filtre. {p.status === 'CALCULATED' && 'Enregistrer remet la paie en saisie.'}</span>
+                      <div className="flex flex-wrap gap-2">
+                        <Button variant="ghost" size="sm" disabled={locked} onClick={() => {
+                          if (confirm('Annuler toutes les modifications non enregistrées ?')) { setDrafts({}); setSaveError(''); setFilter('all'); void q.refetch(); }
+                        }}>Tout annuler</Button>
+                        <Button size="sm" disabled={locked || !editable} loading={saving} onClick={saveAll}><Save /> Enregistrer tout ({dirtyCount})</Button>
+                      </div>
+                      {saveError && <p role="alert" className="w-full text-danger">{saveError}</p>}
+                    </div>
+                  )}
+                  {visible.length ? (
+                    <Table key={current} scrollClassName="max-h-[65vh]">
+                      <THead className="sticky top-0 z-[11] bg-muted">
                         <tr>
-                          <Th>Salarié</Th>
+                          <Th className="sm:sticky sm:start-0 sm:z-10 sm:bg-muted">Salarié</Th>
                           {COLS.map((c) => (
                             <Th key={c.key} className="px-1.5 text-end" title={c.title}>
                               {c.label}
@@ -443,14 +575,19 @@ export default function PeriodPage({ params }: { params: Promise<{ id: string }>
                         </tr>
                       </THead>
                       <TBody>
-                        {p.rows.map((r) => (
-                          <VariablesRow key={r.employeeId} periodId={id} row={r} editable={editable} canSlip={can('payslips.read')} onSaved={setPeriod} />
+                        {visible.map((r) => (
+                          <VariablesRow key={r.employeeId} periodId={id} row={r} editable={editable} canSlip={!busy && can('payslips.read')} draft={drafts[r.employeeId]} locked={locked} onChange={onChange} />
                         ))}
                       </TBody>
                     </Table>
                   ) : (
-                    <EmptyState title="Aucun salarié dans cette paie" description="Complétez les fiches paie puis reprenez les salariés." />
+                    <EmptyState title={p.rows.length ? 'Aucune ligne pour ces filtres' : 'Aucun salarié dans cette paie'} />
                   )}
+                  {last > 0 && <div className="flex items-center justify-end gap-3 border-t border-border p-3 text-sm">
+                    <Button size="sm" variant="outline" disabled={!current} onClick={() => setPage(current - 1)}>Précédent</Button>
+                    {current + 1} / {last + 1}
+                    <Button size="sm" variant="outline" disabled={current === last} onClick={() => setPage(current + 1)}>Suivant</Button>
+                  </div>}
                 </Card>
               </div>
 

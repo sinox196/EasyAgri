@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useParams, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useState } from 'react';
 import { toast } from 'sonner';
+import { PayrollLink } from '@/components/shell/monthly-links';
 import { PageHeader } from '@/components/shell/app-shell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -62,7 +63,8 @@ function Detail() {
               title={d.displayName}
               description={`${d.matricule} · pointage de ${monthLabel(month)}`}
               actions={
-                <div className="flex items-center gap-1">
+                <div className="flex flex-wrap items-center gap-1">
+                  <PayrollLink month={month} />
                   <Button asChild variant="ghost" size="sm">
                     <Link href={`/pointage?mois=${month}`}>
                       <ArrowLeft /> Pointage

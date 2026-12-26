@@ -3,6 +3,12 @@
 import { CONTRACT_LABELS, type ContractType } from '@easy/rh-shared';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
+import { useAuth } from '@/providers/auth';
+import { payrollHref, usePeriods } from '@/components/shell/monthly-links';
+import { Button } from '@/components/ui/button';
+import { currentMonth, monthLabel } from '@/lib/format';
+import type { PointageMonth } from '@/lib/pointage-types';
+import type { Dashboard } from '@/lib/paie-types';
 import { PageHeader } from '@/components/shell/app-shell';
 import { Card, CardBody, CardHeader } from '@/components/ui/card';
 import { QueryState } from '@/components/ui/states';
@@ -29,11 +35,58 @@ function Stat({ label, value, tone }: { label: string; value: number; tone?: str
   );
 }
 
+function DailyTasks() {
+  const { can } = useAuth();
+  const month = currentMonth();
+  const periods = usePeriods();
+  const period = periods.data?.find((p) => p.month === month);
+  const clocks = useQuery({
+    queryKey: ['pointage-month', month],
+    queryFn: () => api<PointageMonth>('/pointage/mois?month=' + month),
+    enabled: can('pointage.read'),
+  });
+  const payroll = useQuery({
+    queryKey: ['pay-dashboard'],
+    queryFn: () => api<Dashboard>('/paie/dashboard'),
+    enabled: can('periods.read') && can('profiles.read'),
+  });
+  const missing = payroll.data?.employees.missingProfile;
+  const incomplete = clocks.data?.rows.filter((r) => r.incompleteDays > 0).length;
+  const unknown = clocks.data?.unknownPins.length;
+  return (
+    <div className="mb-5 rounded-xl border border-emerald-600/25 bg-surface p-4">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 className="font-semibold">À traiter · {monthLabel(month)}</h2>
+          <p className="text-sm text-muted-foreground">Accès direct aux dossiers et aux contrôles du mois.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          {can('employees.write') && <Button asChild variant="outline"><Link href="/salaries/nouveau">Nouveau salarié</Link></Button>}
+          {can('periods.read') && <Button asChild><Link href={payrollHref(periods.data, month)}>
+            {period?.status === 'APPROVED' ? 'Consulter la paie' : period?.status === 'PREPARED' ? 'Contrôler la paie' : period ? 'Reprendre la paie' : 'Paie du mois'}
+          </Link></Button>}
+        </div>
+      </div>
+      <div className="mt-3 flex flex-wrap gap-2 text-sm font-medium">
+        {can('pointage.read') && <Link className="rounded-lg bg-muted px-3 py-2 hover:underline" href={'/pointage?mois=' + month + (incomplete ? '&vue=incomplets' : '')}>
+          {incomplete === undefined ? 'Contrôler le pointage' : incomplete + ' salarié(s) avec pointage incomplet'}
+        </Link>}
+        {!!unknown && <Link className="rounded-lg bg-warning-soft px-3 py-2 hover:underline" href={'/pointage?mois=' + month}>{unknown} numéro(s) sans salarié</Link>}
+        {can('profiles.read') && <Link className="rounded-lg bg-muted px-3 py-2 hover:underline" href="/paie/salaries?profil=MISSING&statut=IN_POST">
+          {missing === undefined ? 'Fiches paie manquantes' : missing + ' fiche(s) manquante(s) hors sorties'}
+        </Link>}
+        {can('employees.read') && <Link className="rounded-lg bg-muted px-3 py-2 hover:underline" href="/alertes">Toutes les échéances</Link>}
+      </div>
+    </div>
+  );
+}
+
 export default function DashboardPage() {
   const q = useQuery({ queryKey: ['dashboard'], queryFn: () => api<Summary>('/dashboard') });
   return (
     <>
       <PageHeader title="Tableau de bord" description={q.data ? `Situation au ${fmtDate(q.data.today)}` : undefined} />
+      <DailyTasks />
       <QueryState query={q}>
         {(d) => (
           <div className="space-y-5">
